@@ -47,7 +47,8 @@ let gameState = {
     predictions: {},  // { playerName: { menorahIndex: [order array] } }
     scores: {},       // { playerName: totalScore }
     activeMaterials: [],
-    activeMenorahMaterials: []
+    activeMenorahMaterials: [],
+    history: []       // { round, menorahs: [{material, candles, burnOrder}] }
 };
 
 // Initialize
@@ -443,9 +444,20 @@ function submitPrediction() {
 let burnAnimationInterval = null;
 
 function showResults() {
+    // Save this round to history
+    gameState.history.push({
+        round: gameState.round,
+        menorahs: gameState.menorahs.map(m => ({
+            material: m.material,
+            candles: [...m.candles],
+            burnOrder: [...m.burnOrder]
+        }))
+    });
+
     showScreen('resultsScreen');
     renderResultsMenorahsAnimated();
-    // Insights and scores will be shown after animation
+    renderHistory();
+    // Scores will be shown after animation
 }
 
 function renderResultsMenorahsAnimated() {
@@ -574,9 +586,8 @@ function startBurnAnimation(candleElements) {
             burnAnimationInterval = null;
             statusDiv.textContent = '✨ All candles burned!';
 
-            // Now show insights and scores
+            // Now show scores
             setTimeout(() => {
-                renderInsights();
                 renderRoundScores();
             }, 500);
         }
@@ -637,63 +648,6 @@ function renderResultsMenorahs() {
         menorahDiv.appendChild(candleRow);
         container.appendChild(menorahDiv);
     });
-}
-
-function renderInsights() {
-    const container = document.getElementById('insightsContainer');
-    container.textContent = '';
-
-    // Calculate which material combos were fastest/slowest
-    const combos = [];
-    gameState.menorahs.forEach(menorah => {
-        const menorahMat = menorah.material;
-        menorah.candles.forEach((candleMat, pos) => {
-            if (candleMat !== null) {
-                const order = menorah.burnOrder[pos];
-                combos.push({
-                    candle: candleMat,
-                    menorah: menorahMat,
-                    order: order
-                });
-            }
-        });
-    });
-
-    // Group by combo and find averages
-    const comboAvgs = {};
-    combos.forEach(c => {
-        const key = `${c.candle}-${c.menorah}`;
-        if (!comboAvgs[key]) comboAvgs[key] = { candle: c.candle, menorah: c.menorah, orders: [] };
-        comboAvgs[key].orders.push(c.order);
-    });
-
-    const sorted = Object.values(comboAvgs)
-        .map(c => ({ ...c, avg: c.orders.reduce((a, b) => a + b, 0) / c.orders.length }))
-        .sort((a, b) => a.avg - b.avg);
-
-    if (sorted.length > 0) {
-        const card = document.createElement('div');
-        card.className = 'insight-card';
-
-        const title = document.createElement('h4');
-        title.textContent = '💡 Material Insights';
-        card.appendChild(title);
-
-        const fastest = sorted[0];
-        const slowest = sorted[sorted.length - 1];
-
-        const p1 = document.createElement('p');
-        p1.textContent = `🔥 Fastest: ${CANDLE_MATERIALS[fastest.candle].name} in ${MENORAH_MATERIALS[fastest.menorah].name} menorah`;
-        card.appendChild(p1);
-
-        if (sorted.length > 1) {
-            const p2 = document.createElement('p');
-            p2.textContent = `🐢 Slowest: ${CANDLE_MATERIALS[slowest.candle].name} in ${MENORAH_MATERIALS[slowest.menorah].name} menorah`;
-            card.appendChild(p2);
-        }
-
-        container.appendChild(card);
-    }
 }
 
 function renderRoundScores() {
@@ -760,6 +714,73 @@ function renderRoundScores() {
     });
 }
 
+function renderHistory() {
+    const container = document.getElementById('historyContainer');
+    if (!container) return;
+    container.textContent = '';
+
+    if (gameState.history.length === 0) return;
+
+    const title = document.createElement('div');
+    title.className = 'history-title';
+    title.textContent = '📜 Burn History';
+    container.appendChild(title);
+
+    // Show history in reverse (most recent first)
+    [...gameState.history].reverse().forEach(roundData => {
+        const roundDiv = document.createElement('div');
+        roundDiv.className = 'history-round';
+
+        const roundLabel = document.createElement('div');
+        roundLabel.className = 'history-round-label';
+        roundLabel.textContent = `Round ${roundData.round}`;
+        roundDiv.appendChild(roundLabel);
+
+        roundData.menorahs.forEach(m => {
+            const menorahRow = document.createElement('div');
+            menorahRow.className = 'history-menorah';
+
+            // Menorah base with material color
+            const matInfo = MENORAH_MATERIALS[m.material];
+            const baseDiv = document.createElement('div');
+            baseDiv.className = 'history-base';
+            baseDiv.textContent = matInfo.emoji;
+            baseDiv.title = matInfo.name;
+            menorahRow.appendChild(baseDiv);
+
+            // Mini candles in burn order
+            const candlesDiv = document.createElement('div');
+            candlesDiv.className = 'history-candles';
+
+            // Get candles sorted by burn order
+            const litCandles = [];
+            m.candles.forEach((candleMat, pos) => {
+                if (candleMat !== null && m.burnOrder[pos] !== null) {
+                    litCandles.push({
+                        material: candleMat,
+                        order: m.burnOrder[pos],
+                        pos: pos
+                    });
+                }
+            });
+            litCandles.sort((a, b) => a.order - b.order);
+
+            litCandles.forEach(c => {
+                const miniCandle = document.createElement('div');
+                miniCandle.className = 'history-candle';
+                miniCandle.style.background = CANDLE_MATERIALS[c.material].color;
+                miniCandle.title = `${CANDLE_MATERIALS[c.material].name} (pos ${POSITIONS[c.pos]})`;
+                candlesDiv.appendChild(miniCandle);
+            });
+
+            menorahRow.appendChild(candlesDiv);
+            roundDiv.appendChild(menorahRow);
+        });
+
+        container.appendChild(roundDiv);
+    });
+}
+
 function nextRound() {
     gameState.round++;
 
@@ -811,6 +832,7 @@ function resetGame() {
     gameState.currentPlayerIndex = 0;
     gameState.menorahs = [];
     gameState.predictions = {};
+    gameState.history = [];
     Object.keys(gameState.scores).forEach(p => gameState.scores[p] = 0);
 
     showScreen('setupScreen');
