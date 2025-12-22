@@ -1,0 +1,734 @@
+---
+layout: null
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make Predictions - Candle Predictions</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/shared.css">
+    <style>
+        .setup-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 700px) {
+            .setup-panel { grid-template-columns: 1fr; }
+        }
+        .setup-section h3 {
+            color: var(--flame-yellow);
+            margin-bottom: 10px;
+        }
+        .emoji-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .emoji-btn {
+            width: 36px;
+            height: 36px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .emoji-btn:hover { border-color: var(--gold); }
+        .emoji-btn.selected { border-color: var(--gold); background: rgba(255,215,0,0.2); }
+
+        .prediction-editor {
+            margin-top: 20px;
+        }
+        .person-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .person-tab {
+            padding: 8px 16px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .person-tab.active {
+            background: var(--teal);
+            border-color: var(--teal);
+        }
+        .person-tab.observed {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--dark-blue);
+        }
+
+        .menorah-prediction {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .menorah-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .menorah-title {
+            font-size: 1.1rem;
+            color: var(--flame-yellow);
+        }
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+        }
+        .mode-btn {
+            padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: transparent;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .mode-btn.active {
+            background: var(--purple);
+            border-color: var(--purple);
+        }
+
+        .candle-row {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 8px;
+            margin: 20px 0;
+        }
+        .candle-input-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 40px;
+        }
+        .candle-input-col.shamash { margin-bottom: 15px; }
+        .clickable-candle {
+            width: 24px;
+            height: 50px;
+            background: linear-gradient(180deg, #87CEEB, #5BA3C6);
+            border-radius: 3px 3px 0 0;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .clickable-candle.shamash {
+            height: 60px;
+            background: linear-gradient(180deg, var(--gold), #DAA520);
+        }
+        .clickable-candle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+        }
+        .clickable-candle .order-num {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--gold);
+            color: var(--dark-blue);
+            font-size: 0.7rem;
+            font-weight: 700;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .candle-label {
+            font-size: 0.75rem;
+            margin-top: 5px;
+            opacity: 0.7;
+        }
+        .candle-input {
+            width: 36px;
+            height: 36px;
+            text-align: center;
+            margin-top: 5px;
+            padding: 5px;
+            font-size: 0.9rem;
+        }
+
+        .export-section {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+        .results-toggle {
+            cursor: pointer;
+            color: var(--flame-yellow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .results-content {
+            display: none;
+            margin-top: 15px;
+        }
+        .results-content.show { display: block; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <nav class="site-nav" style="text-align:center;padding:10px;margin-bottom:-20px;">
+        <a href="index.html" class="nav-tab" style="text-decoration:none;">🏠 2025 Results</a>
+        <a href="predict.html" class="nav-tab active" style="text-decoration:none;">📝 Make Predictions</a>
+        <a href="game.html" class="nav-tab" style="text-decoration:none;">🎮 Play Game</a>
+    </nav>
+
+    <header>
+        <h1>Make Your Predictions</h1>
+        <div class="subtitle">Track candle burn orders for your own menorahs</div>
+    </header>
+
+    <div class="card">
+        <h2>📋 Setup</h2>
+        <div class="setup-panel">
+            <div class="setup-section">
+                <h3>👥 People</h3>
+                <div class="input-group">
+                    <input type="text" id="personName" placeholder="Name..." maxlength="20">
+                    <button class="btn-secondary" id="addPersonBtn">+ Add</button>
+                </div>
+                <ul class="item-list" id="peopleList"></ul>
+            </div>
+            <div class="setup-section">
+                <h3>🕎 Menorahs</h3>
+                <div class="input-group">
+                    <input type="text" id="menorahName" placeholder="Name..." maxlength="20">
+                    <button class="btn-secondary" id="addMenorahBtn">+ Add</button>
+                </div>
+                <div class="emoji-picker" id="emojiPicker"></div>
+                <ul class="item-list" id="menorahList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="predictionCard" style="display:none;">
+        <h2>🔢 Enter Predictions</h2>
+        <p style="opacity:0.8;margin-bottom:15px;">Select a person, then click candles in the order you predict they'll burn out (1=first out)</p>
+
+        <div class="person-tabs" id="personTabs"></div>
+
+        <div id="menorahEditors"></div>
+    </div>
+
+    <div class="export-section" id="exportSection" style="display:none;">
+        <button class="btn-primary" id="exportCSVBtn">📥 Export CSV</button>
+        <button class="btn-primary" id="exportJSONBtn">📥 Export JSON</button>
+        <button class="btn-secondary" id="clearAllBtn">🗑️ Clear All</button>
+    </div>
+
+    <div class="card results-section" id="resultsCard" style="display:none;">
+        <h2 class="results-toggle" id="resultsToggle">
+            📊 View Results <span id="resultsArrow">▼</span>
+        </h2>
+        <div class="results-content" id="resultsContent">
+            <div id="resultsTable"></div>
+            <div id="resultsStats" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <footer>Create your own prediction tracking! 🕎✨</footer>
+</div>
+
+<script src="js/stats.js"></script>
+<script>
+// HTML escape function to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// State
+let people = [];
+let menorahs = [];
+let predictions = {};
+let selectedPerson = null;
+let selectedEmoji = '🕯️';
+let inputModes = {}; // {menorahName: 'click' | 'manual'}
+
+const EMOJIS = ['🕯️', '🔮', '🏠', '🌲', '🦆', '🐦', '⭐', '🌙', '💫', '🔥', '✨', '🎄'];
+const POSITIONS = ['S', '1', '2', '3', '4', '5', '6', '7', '8'];
+
+// Initialize
+function init() {
+    renderEmojiPicker();
+    loadFromStorage();
+    render();
+    setupEventListeners();
+}
+
+function setupEventListeners() {
+    document.getElementById('addPersonBtn').addEventListener('click', addPerson);
+    document.getElementById('addMenorahBtn').addEventListener('click', addMenorah);
+    document.getElementById('exportCSVBtn').addEventListener('click', doExportCSV);
+    document.getElementById('exportJSONBtn').addEventListener('click', doExportJSON);
+    document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+    document.getElementById('resultsToggle').addEventListener('click', toggleResults);
+
+    document.getElementById('personName').addEventListener('keypress', e => {
+        if (e.key === 'Enter') addPerson();
+    });
+    document.getElementById('menorahName').addEventListener('keypress', e => {
+        if (e.key === 'Enter') addMenorah();
+    });
+}
+
+function renderEmojiPicker() {
+    const picker = document.getElementById('emojiPicker');
+    picker.textContent = '';
+    EMOJIS.forEach(e => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-btn' + (e === selectedEmoji ? ' selected' : '');
+        btn.textContent = e;
+        btn.addEventListener('click', () => selectEmoji(e));
+        picker.appendChild(btn);
+    });
+}
+
+function selectEmoji(emoji) {
+    selectedEmoji = emoji;
+    renderEmojiPicker();
+}
+
+function addPerson() {
+    const input = document.getElementById('personName');
+    const name = input.value.trim();
+    if (name && !people.includes(name) && name !== 'Observed') {
+        people.push(name);
+        initPredictionsForPerson(name);
+        input.value = '';
+        saveToStorage();
+        render();
+    }
+}
+
+function removePerson(name) {
+    people = people.filter(p => p !== name);
+    menorahs.forEach(m => {
+        if (predictions[m.name]) delete predictions[m.name][name];
+    });
+    if (selectedPerson === name) selectedPerson = people[0] || null;
+    saveToStorage();
+    render();
+}
+
+function addMenorah() {
+    const input = document.getElementById('menorahName');
+    const name = input.value.trim();
+    if (name && !menorahs.find(m => m.name === name)) {
+        menorahs.push({ name, emoji: selectedEmoji });
+        predictions[name] = { Observed: Array(9).fill(null) };
+        people.forEach(p => predictions[name][p] = Array(9).fill(null));
+        inputModes[name] = 'click';
+        input.value = '';
+        saveToStorage();
+        render();
+    }
+}
+
+function removeMenorah(name) {
+    menorahs = menorahs.filter(m => m.name !== name);
+    delete predictions[name];
+    delete inputModes[name];
+    saveToStorage();
+    render();
+}
+
+function initPredictionsForPerson(person) {
+    menorahs.forEach(m => {
+        if (!predictions[m.name]) predictions[m.name] = { Observed: Array(9).fill(null) };
+        predictions[m.name][person] = Array(9).fill(null);
+    });
+}
+
+function selectPerson(name) {
+    selectedPerson = name;
+    render();
+}
+
+function toggleMode(menorahName) {
+    inputModes[menorahName] = inputModes[menorahName] === 'click' ? 'manual' : 'click';
+    render();
+}
+
+function handleCandleClick(menorahName, position) {
+    if (!selectedPerson) return;
+    const arr = predictions[menorahName][selectedPerson];
+
+    if (arr[position] !== null) {
+        const removedVal = arr[position];
+        arr[position] = null;
+        for (let i = 0; i < 9; i++) {
+            if (arr[i] !== null && arr[i] > removedVal) arr[i]--;
+        }
+    } else {
+        const used = arr.filter(v => v !== null);
+        const next = used.length + 1;
+        arr[position] = next;
+    }
+
+    saveToStorage();
+    render();
+}
+
+function handleManualInput(menorahName, position, value) {
+    const num = parseInt(value);
+    predictions[menorahName][selectedPerson][position] = isNaN(num) ? null : num;
+    saveToStorage();
+}
+
+function render() {
+    renderPeopleList();
+    renderMenorahList();
+
+    const hasData = people.length > 0 && menorahs.length > 0;
+    document.getElementById('predictionCard').style.display = hasData ? 'block' : 'none';
+    document.getElementById('exportSection').style.display = hasData ? 'flex' : 'none';
+    document.getElementById('resultsCard').style.display = hasData ? 'block' : 'none';
+
+    if (!hasData) return;
+
+    if (!selectedPerson && people.length > 0) selectedPerson = people[0];
+    renderPersonTabs();
+    renderMenorahEditors();
+    renderResults();
+}
+
+function renderPeopleList() {
+    const list = document.getElementById('peopleList');
+    list.textContent = '';
+    people.forEach(p => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = p;
+        const btn = document.createElement('button');
+        btn.className = 'remove-btn';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => removePerson(p));
+        li.appendChild(span);
+        li.appendChild(btn);
+        list.appendChild(li);
+    });
+}
+
+function renderMenorahList() {
+    const list = document.getElementById('menorahList');
+    list.textContent = '';
+    menorahs.forEach(m => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = m.emoji + ' ' + m.name;
+        const btn = document.createElement('button');
+        btn.className = 'remove-btn';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => removeMenorah(m.name));
+        li.appendChild(span);
+        li.appendChild(btn);
+        list.appendChild(li);
+    });
+}
+
+function renderPersonTabs() {
+    const tabs = document.getElementById('personTabs');
+    tabs.textContent = '';
+
+    people.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'person-tab' + (p === selectedPerson ? ' active' : '');
+        btn.textContent = p;
+        btn.addEventListener('click', () => selectPerson(p));
+        tabs.appendChild(btn);
+    });
+
+    const obsBtn = document.createElement('button');
+    obsBtn.className = 'person-tab observed' + (selectedPerson === 'Observed' ? ' active' : '');
+    obsBtn.textContent = '👁️ Observed';
+    obsBtn.addEventListener('click', () => selectPerson('Observed'));
+    tabs.appendChild(obsBtn);
+}
+
+function renderMenorahEditors() {
+    const container = document.getElementById('menorahEditors');
+    container.textContent = '';
+
+    menorahs.forEach(m => {
+        const mode = inputModes[m.name] || 'click';
+        const arr = predictions[m.name][selectedPerson] || Array(9).fill(null);
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'menorah-prediction';
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'menorah-header';
+
+        const title = document.createElement('span');
+        title.className = 'menorah-title';
+        title.textContent = m.emoji + ' ' + m.name + ' - ' + selectedPerson + "'s Predictions";
+
+        const modeToggle = document.createElement('div');
+        modeToggle.className = 'mode-toggle';
+
+        const clickBtn = document.createElement('button');
+        clickBtn.className = 'mode-btn' + (mode === 'click' ? ' active' : '');
+        clickBtn.textContent = 'Click';
+        clickBtn.addEventListener('click', () => toggleMode(m.name));
+
+        const typeBtn = document.createElement('button');
+        typeBtn.className = 'mode-btn' + (mode === 'manual' ? ' active' : '');
+        typeBtn.textContent = 'Type';
+        typeBtn.addEventListener('click', () => toggleMode(m.name));
+
+        modeToggle.appendChild(clickBtn);
+        modeToggle.appendChild(typeBtn);
+        header.appendChild(title);
+        header.appendChild(modeToggle);
+
+        // Candle row
+        const candleRow = document.createElement('div');
+        candleRow.className = 'candle-row';
+
+        POSITIONS.forEach((label, i) => {
+            const isShamash = i === 0;
+            const orderNum = arr[i];
+
+            const col = document.createElement('div');
+            col.className = 'candle-input-col' + (isShamash ? ' shamash' : '');
+
+            const candle = document.createElement('div');
+            candle.className = 'clickable-candle' + (isShamash ? ' shamash' : '');
+
+            if (mode === 'click') {
+                candle.addEventListener('click', () => handleCandleClick(m.name, i));
+                if (orderNum !== null) {
+                    const numBadge = document.createElement('div');
+                    numBadge.className = 'order-num';
+                    numBadge.textContent = orderNum;
+                    candle.appendChild(numBadge);
+                }
+            } else {
+                candle.style.cursor = 'default';
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'candle-input';
+                input.min = '1';
+                input.max = '45';
+                input.value = orderNum || '';
+                input.addEventListener('change', (e) => handleManualInput(m.name, i, e.target.value));
+                col.appendChild(candle);
+                col.appendChild(input);
+            }
+
+            if (mode === 'click') {
+                col.appendChild(candle);
+            }
+
+            const labelEl = document.createElement('div');
+            labelEl.className = 'candle-label';
+            labelEl.textContent = label;
+            col.appendChild(labelEl);
+
+            candleRow.appendChild(col);
+        });
+
+        // Help text
+        const helpText = document.createElement('div');
+        helpText.style.cssText = 'text-align:center;opacity:0.6;font-size:0.85rem;';
+        helpText.textContent = mode === 'click'
+            ? 'Click candles in burn order (click again to remove)'
+            : 'Enter burn order numbers (1=first out)';
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(candleRow);
+        wrapper.appendChild(helpText);
+        container.appendChild(wrapper);
+    });
+}
+
+function toggleResults() {
+    const content = document.getElementById('resultsContent');
+    const arrow = document.getElementById('resultsArrow');
+    content.classList.toggle('show');
+    arrow.textContent = content.classList.contains('show') ? '▲' : '▼';
+}
+
+function renderResults() {
+    const tableContainer = document.getElementById('resultsTable');
+    tableContainer.textContent = '';
+
+    const table = document.createElement('table');
+    table.className = 'data-table';
+
+    // Header
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    ['Menorah', 'Who', ...POSITIONS].forEach(text => {
+        const th = document.createElement('th');
+        th.textContent = text;
+        headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    // Body
+    const tbody = document.createElement('tbody');
+    menorahs.forEach(m => {
+        const allPeople = [...people, 'Observed'];
+        allPeople.forEach((p, pi) => {
+            const row = document.createElement('tr');
+
+            if (pi === 0) {
+                const nameCell = document.createElement('td');
+                nameCell.className = 'menorah-name';
+                nameCell.rowSpan = allPeople.length;
+                nameCell.textContent = m.emoji + ' ' + m.name;
+                row.appendChild(nameCell);
+            }
+
+            const isObs = p === 'Observed';
+            const whoCell = document.createElement('td');
+            whoCell.style.color = isObs ? 'var(--gold)' : 'white';
+            whoCell.textContent = p;
+            row.appendChild(whoCell);
+
+            const obs = predictions[m.name].Observed || [];
+            const arr = predictions[m.name][p] || [];
+            for (let i = 0; i < 9; i++) {
+                const v = arr[i];
+                const match = !isObs && v !== null && v === obs[i];
+                const cell = document.createElement('td');
+                cell.className = isObs ? 'observed' : (match ? 'match' : '');
+                cell.textContent = v !== null ? v : '-';
+                row.appendChild(cell);
+            }
+            tbody.appendChild(row);
+        });
+    });
+    table.appendChild(tbody);
+    tableContainer.appendChild(table);
+
+    // Stats
+    const statsContainer = document.getElementById('resultsStats');
+    statsContainer.textContent = '';
+
+    const hasObserved = menorahs.some(m =>
+        predictions[m.name].Observed && predictions[m.name].Observed.some(v => v !== null)
+    );
+
+    if (hasObserved && people.length > 0) {
+        const menorahNames = menorahs.map(m => m.name);
+        const scores = people.map(p => ({
+            p,
+            s: menorahNames.reduce((t, mName) => {
+                const pred = predictions[mName][p] || [];
+                const obs = predictions[mName].Observed || [];
+                return t + pred.reduce((c, v, i) => c + (v !== null && v === obs[i] ? 1 : 0), 0);
+            }, 0)
+        })).sort((a, b) => b.s - a.s);
+
+        const h3 = document.createElement('h3');
+        h3.style.cssText = 'color:var(--flame-yellow);margin-bottom:15px;';
+        h3.textContent = '🏆 Scores';
+        statsContainer.appendChild(h3);
+
+        const grid = document.createElement('div');
+        grid.className = 'stats-grid';
+        scores.forEach((x, i) => {
+            const card = document.createElement('div');
+            card.className = 'stat-card' + (i === 0 ? ' winner' : '');
+
+            const value = document.createElement('div');
+            value.className = 'value';
+            value.textContent = x.s;
+
+            const label = document.createElement('div');
+            label.className = 'label';
+            label.textContent = x.p;
+
+            card.appendChild(value);
+            card.appendChild(label);
+            grid.appendChild(card);
+        });
+        statsContainer.appendChild(grid);
+    } else {
+        const p = document.createElement('p');
+        p.style.opacity = '0.6';
+        p.textContent = 'Enter observed burn orders to see scores';
+        statsContainer.appendChild(p);
+    }
+}
+
+function doExportCSV() {
+    const csv = exportToCSV(predictions, menorahs, people);
+    downloadFile(csv, 'candle-predictions.csv', 'text/csv');
+}
+
+function doExportJSON() {
+    const json = exportToJSON(predictions, menorahs, people);
+    downloadFile(json, 'candle-predictions.json', 'application/json');
+}
+
+function clearAll() {
+    if (confirm('Clear all data? This cannot be undone.')) {
+        people = [];
+        menorahs = [];
+        predictions = {};
+        inputModes = {};
+        selectedPerson = null;
+        localStorage.removeItem('candlePredictions');
+        render();
+    }
+}
+
+function saveToStorage() {
+    localStorage.setItem('candlePredictions', JSON.stringify({
+        people, menorahs, predictions, inputModes
+    }));
+}
+
+function loadFromStorage() {
+    try {
+        const saved = localStorage.getItem('candlePredictions');
+        if (saved) {
+            const data = JSON.parse(saved);
+            people = data.people || [];
+            menorahs = data.menorahs || [];
+            predictions = data.predictions || {};
+            inputModes = data.inputModes || {};
+        }
+    } catch (e) {
+        console.error('Failed to load saved data:', e);
+    }
+}
+
+init();
+</script>
+</body>
+</html>

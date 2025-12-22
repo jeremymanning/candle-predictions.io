@@ -1,0 +1,354 @@
+---
+layout: null
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candle Prediction Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/shared.css">
+    <style>
+        .game-container { max-width: 900px; margin: 0 auto; }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .setup-group label {
+            display: block;
+            color: var(--flame-yellow);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .option-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .option-btn {
+            padding: 10px 16px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            transition: all 0.2s;
+        }
+        .option-btn:hover { border-color: rgba(255,255,255,0.4); }
+        .option-btn.selected {
+            background: var(--gold);
+            color: var(--dark-blue);
+            border-color: var(--gold);
+        }
+
+        .player-setup {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .player-tag {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+        }
+        .player-tag .remove {
+            background: none;
+            border: none;
+            color: var(--pink);
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .round-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .round-num {
+            font-size: 1.5rem;
+            color: var(--gold);
+        }
+        .round-info {
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        .game-menorah {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .menorah-material {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        .game-candle-row {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .game-candle-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .game-candle-col.shamash { margin-bottom: 15px; }
+        .game-candle {
+            width: 28px;
+            height: 55px;
+            border-radius: 3px 3px 0 0;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .game-candle.shamash { height: 65px; }
+        .game-candle:hover:not(.burned) {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+        }
+        .game-candle .prediction-badge {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--teal);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            min-width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .game-candle .actual-badge {
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--gold);
+            color: var(--dark-blue);
+            font-size: 0.7rem;
+            font-weight: 700;
+            min-width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .game-candle.burned { opacity: 0.4; }
+        .game-candle.unlit { opacity: 0.3; cursor: default; }
+        .game-flame {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 18px;
+            background: radial-gradient(ellipse at bottom, var(--flame-yellow) 0%, var(--flame-orange) 50%, transparent 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: flicker 0.3s ease-in-out infinite alternate;
+        }
+        .game-flame.out { display: none; }
+        .pos-label {
+            font-size: 0.7rem;
+            opacity: 0.5;
+            margin-top: 5px;
+        }
+
+        .player-turn {
+            text-align: center;
+            padding: 20px;
+            background: rgba(107,91,149,0.3);
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        .player-turn h3 {
+            color: var(--flame-yellow);
+            margin-bottom: 10px;
+        }
+
+        .material-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+        .material-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .material-swatch {
+            width: 20px;
+            height: 30px;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .results-reveal {
+            margin-top: 20px;
+        }
+        .insight-card {
+            background: rgba(69,183,170,0.2);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid var(--teal);
+        }
+        .insight-card h4 {
+            color: var(--flame-yellow);
+            margin-bottom: 8px;
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .score-item {
+            text-align: center;
+            padding: 15px 25px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+        }
+        .score-item.best { border: 2px solid var(--gold); }
+        .score-item .score-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+        .score-item .score-label {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+<div class="container game-container">
+    <nav class="site-nav" style="text-align:center;padding:10px;margin-bottom:-20px;">
+        <a href="index.html" class="nav-tab" style="text-decoration:none;">🏠 2025 Results</a>
+        <a href="predict.html" class="nav-tab" style="text-decoration:none;">📝 Make Predictions</a>
+        <a href="game.html" class="nav-tab active" style="text-decoration:none;">🎮 Play Game</a>
+    </nav>
+
+    <header>
+        <h1>🎮 Candle Prediction Game</h1>
+        <div class="subtitle">Learn to predict which candles burn fastest!</div>
+    </header>
+
+    <!-- Setup Screen -->
+    <div id="setupScreen" class="card">
+        <h2>⚙️ Game Setup</h2>
+
+        <div class="setup-grid">
+            <div class="setup-group">
+                <label>👥 Players</label>
+                <div class="player-setup">
+                    <input type="text" id="playerNameInput" placeholder="Name..." maxlength="15" style="width:120px;">
+                    <button class="btn-secondary" id="addPlayerBtn">+ Add</button>
+                </div>
+                <div id="playerTags" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="setup-group">
+                <label>🌙 Night of Hanukkah</label>
+                <div class="option-buttons" id="nightOptions"></div>
+            </div>
+        </div>
+
+        <p style="opacity:0.7;margin:15px 0;text-align:center;">
+            Difficulty increases each round: more menorahs and candle materials to learn!
+        </p>
+
+        <div class="btn-row">
+            <button class="btn-primary" id="startGameBtn">🕯️ Start Game</button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="card hidden">
+        <div class="round-header">
+            <div class="round-num">Round <span id="roundNum">1</span> of <span id="totalRounds">5</span></div>
+            <div class="round-info" id="roundInfo"></div>
+        </div>
+
+        <div class="material-legend" id="materialLegend"></div>
+
+        <div class="player-turn" id="playerTurn">
+            <h3><span id="currentPlayerName">Player</span>'s Turn</h3>
+            <p>Click candles in the order you predict they'll burn out</p>
+            <p style="opacity:0.6;font-size:0.85rem;">(Other players, look away!)</p>
+        </div>
+
+        <div id="menorahsContainer"></div>
+
+        <div class="btn-row">
+            <button class="btn-secondary" id="clearPredictionBtn">🔄 Clear</button>
+            <button class="btn-primary" id="submitPredictionBtn">✓ Submit Prediction</button>
+        </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="resultsScreen" class="card hidden">
+        <h2>🔥 Results</h2>
+
+        <div id="resultsContainer"></div>
+
+        <div class="results-reveal" id="insightsContainer"></div>
+
+        <div class="score-display" id="roundScores"></div>
+
+        <div class="btn-row">
+            <button class="btn-primary" id="nextRoundBtn">Next Round →</button>
+        </div>
+    </div>
+
+    <!-- Final Scores Screen -->
+    <div id="finalScreen" class="card hidden">
+        <h2>🏆 Final Results</h2>
+
+        <div id="finalLeaderboard"></div>
+
+        <div class="btn-row">
+            <button class="btn-primary" id="playAgainBtn">🔄 Play Again</button>
+        </div>
+    </div>
+
+    <footer>Learn candle physics through play! 🕎✨</footer>
+</div>
+
+<script src="js/stats.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
