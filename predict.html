@@ -274,7 +274,10 @@ let selectedEmoji = '🕯️';
 let inputModes = {}; // {menorahName: 'click' | 'manual'}
 
 const EMOJIS = ['🕯️', '🔮', '🏠', '🌲', '🦆', '🐦', '⭐', '🌙', '💫', '🔥', '✨', '🎄'];
-const POSITIONS = ['S', '1', '2', '3', '4', '5', '6', '7', '8'];
+// Hebrew order: right-to-left display, shamash in middle
+const DISPLAY_LABELS = ['8', '7', '6', '5', 'S', '4', '3', '2', '1'];
+const DATA_INDEX = [8, 7, 6, 5, 0, 4, 3, 2, 1]; // Maps display position to data array index
+const POSITIONS = ['S', '1', '2', '3', '4', '5', '6', '7', '8']; // Data storage order
 
 // Initialize
 function init() {
@@ -469,7 +472,7 @@ function renderPersonTabs() {
 
     const obsBtn = document.createElement('button');
     obsBtn.className = 'person-tab observed' + (selectedPerson === 'Observed' ? ' active' : '');
-    obsBtn.textContent = '👁️ Observed';
+    obsBtn.textContent = '📊 Actual Results';
     obsBtn.addEventListener('click', () => selectPerson('Observed'));
     tabs.appendChild(obsBtn);
 }
@@ -491,7 +494,10 @@ function renderMenorahEditors() {
 
         const title = document.createElement('span');
         title.className = 'menorah-title';
-        title.textContent = m.emoji + ' ' + m.name + ' - ' + selectedPerson + "'s Predictions";
+        const titleLabel = selectedPerson === 'Observed'
+            ? m.emoji + ' ' + m.name + ' - Actual Results'
+            : m.emoji + ' ' + m.name + ' - ' + selectedPerson + "'s Predictions";
+        title.textContent = titleLabel;
 
         const modeToggle = document.createElement('div');
         modeToggle.className = 'mode-toggle';
@@ -515,9 +521,10 @@ function renderMenorahEditors() {
         const candleRow = document.createElement('div');
         candleRow.className = 'candle-row';
 
-        POSITIONS.forEach((label, i) => {
-            const isShamash = i === 0;
-            const orderNum = arr[i];
+        DISPLAY_LABELS.forEach((label, displayIdx) => {
+            const dataIdx = DATA_INDEX[displayIdx];
+            const isShamash = displayIdx === 4; // Middle position
+            const orderNum = arr[dataIdx];
 
             const col = document.createElement('div');
             col.className = 'candle-input-col' + (isShamash ? ' shamash' : '');
@@ -526,7 +533,7 @@ function renderMenorahEditors() {
             candle.className = 'clickable-candle' + (isShamash ? ' shamash' : '');
 
             if (mode === 'click') {
-                candle.addEventListener('click', () => handleCandleClick(m.name, i));
+                candle.addEventListener('click', () => handleCandleClick(m.name, dataIdx));
                 if (orderNum !== null) {
                     const numBadge = document.createElement('div');
                     numBadge.className = 'order-num';
@@ -541,7 +548,7 @@ function renderMenorahEditors() {
                 input.min = '1';
                 input.max = '45';
                 input.value = orderNum || '';
-                input.addEventListener('change', (e) => handleManualInput(m.name, i, e.target.value));
+                input.addEventListener('change', (e) => handleManualInput(m.name, dataIdx, e.target.value));
                 col.appendChild(candle);
                 col.appendChild(input);
             }
@@ -559,11 +566,18 @@ function renderMenorahEditors() {
         });
 
         // Help text
+        const isActual = selectedPerson === 'Observed';
         const helpText = document.createElement('div');
         helpText.style.cssText = 'text-align:center;opacity:0.6;font-size:0.85rem;';
-        helpText.textContent = mode === 'click'
-            ? 'Click candles in burn order (click again to remove)'
-            : 'Enter burn order numbers (1=first out)';
+        if (isActual) {
+            helpText.textContent = mode === 'click'
+                ? 'Click candles to record actual burn order'
+                : 'Enter actual burn order numbers (1=first out)';
+        } else {
+            helpText.textContent = mode === 'click'
+                ? 'Click candles in predicted burn order (click again to remove)'
+                : 'Enter predicted burn order numbers (1=first out)';
+        }
 
         wrapper.appendChild(header);
         wrapper.appendChild(candleRow);
@@ -589,7 +603,7 @@ function renderResults() {
     // Header
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    ['Menorah', 'Who', ...POSITIONS].forEach(text => {
+    ['Menorah', 'Who', ...DISPLAY_LABELS].forEach(text => {
         const th = document.createElement('th');
         th.textContent = text;
         headerRow.appendChild(th);
@@ -615,19 +629,21 @@ function renderResults() {
             const isObs = p === 'Observed';
             const whoCell = document.createElement('td');
             whoCell.style.color = isObs ? 'var(--gold)' : 'white';
-            whoCell.textContent = p;
+            whoCell.style.fontStyle = isObs ? 'italic' : 'normal';
+            whoCell.textContent = isObs ? '📊 Actual' : p;
             row.appendChild(whoCell);
 
             const obs = predictions[m.name].Observed || [];
             const arr = predictions[m.name][p] || [];
-            for (let i = 0; i < 9; i++) {
-                const v = arr[i];
-                const match = !isObs && v !== null && v === obs[i];
+            // Display in Hebrew order
+            DATA_INDEX.forEach(dataIdx => {
+                const v = arr[dataIdx];
+                const match = !isObs && v !== null && v === obs[dataIdx];
                 const cell = document.createElement('td');
                 cell.className = isObs ? 'observed' : (match ? 'match' : '');
                 cell.textContent = v !== null ? v : '-';
                 row.appendChild(cell);
-            }
+            });
             tbody.appendChild(row);
         });
     });

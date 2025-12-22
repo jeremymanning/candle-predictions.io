@@ -22,7 +22,10 @@ const MENORAH_MATERIALS = {
     glass: { name: 'Glass', emoji: '🔮', modifier: 1.05 }
 };
 
-const POSITIONS = ['S', '1', '2', '3', '4', '5', '6', '7', '8'];
+const POSITIONS = ['S', '1', '2', '3', '4', '5', '6', '7', '8']; // Data storage order
+// Hebrew order: right-to-left display, shamash in middle
+const DISPLAY_LABELS = ['8', '7', '6', '5', 'S', '4', '3', '2', '1'];
+const DATA_INDEX = [8, 7, 6, 5, 0, 4, 3, 2, 1]; // Maps display position to data array index
 
 // Difficulty progression
 const DIFFICULTY = [
@@ -309,14 +312,17 @@ function renderMenorahs(showResults = false) {
         const candleRow = document.createElement('div');
         candleRow.className = 'game-candle-row';
 
-        POSITIONS.forEach((label, pos) => {
+        DISPLAY_LABELS.forEach((label, displayIdx) => {
+            const dataIdx = DATA_INDEX[displayIdx];
+            const isShamash = displayIdx === 4; // Middle position
+
             const col = document.createElement('div');
-            col.className = 'game-candle-col' + (pos === 0 ? ' shamash' : '');
+            col.className = 'game-candle-col' + (isShamash ? ' shamash' : '');
 
             const candle = document.createElement('div');
-            candle.className = 'game-candle' + (pos === 0 ? ' shamash' : '');
+            candle.className = 'game-candle' + (isShamash ? ' shamash' : '');
 
-            const mat = menorah.candles[pos];
+            const mat = menorah.candles[dataIdx];
             if (mat === null) {
                 candle.classList.add('unlit');
                 candle.style.background = 'rgba(255,255,255,0.1)';
@@ -324,10 +330,10 @@ function renderMenorahs(showResults = false) {
                 candle.style.background = CANDLE_MATERIALS[mat].color;
 
                 if (!showResults) {
-                    candle.addEventListener('click', () => handleCandleClick(mIdx, pos));
+                    candle.addEventListener('click', () => handleCandleClick(mIdx, dataIdx));
 
                     // Show prediction badge
-                    const pred = gameState.predictions[currentPlayer][mIdx][pos];
+                    const pred = gameState.predictions[currentPlayer][mIdx][dataIdx];
                     if (pred !== null) {
                         const badge = document.createElement('div');
                         badge.className = 'prediction-badge';
@@ -341,7 +347,7 @@ function renderMenorahs(showResults = false) {
                     candle.appendChild(flame);
                 } else {
                     // Results view - show actual order
-                    const actual = menorah.burnOrder[pos];
+                    const actual = menorah.burnOrder[dataIdx];
                     if (actual !== null) {
                         const badge = document.createElement('div');
                         badge.className = 'actual-badge';
@@ -434,11 +440,147 @@ function submitPrediction() {
     }
 }
 
+let burnAnimationInterval = null;
+
 function showResults() {
     showScreen('resultsScreen');
-    renderResultsMenorahs();
-    renderInsights();
-    renderRoundScores();
+    renderResultsMenorahsAnimated();
+    // Insights and scores will be shown after animation
+}
+
+function renderResultsMenorahsAnimated() {
+    const container = document.getElementById('resultsContainer');
+    container.textContent = '';
+
+    // Build the menorah display with flames
+    const candleElements = []; // Track {element, flame, order, menorahIdx, pos}
+
+    gameState.menorahs.forEach((menorah, mIdx) => {
+        const menorahDiv = document.createElement('div');
+        menorahDiv.className = 'game-menorah';
+        menorahDiv.id = `result-menorah-${mIdx}`;
+
+        const matInfo = MENORAH_MATERIALS[menorah.material];
+        const title = document.createElement('div');
+        title.className = 'menorah-material';
+        title.textContent = `${matInfo.emoji} ${matInfo.name} Menorah`;
+        menorahDiv.appendChild(title);
+
+        const candleRow = document.createElement('div');
+        candleRow.className = 'game-candle-row';
+
+        DISPLAY_LABELS.forEach((label, displayIdx) => {
+            const dataIdx = DATA_INDEX[displayIdx];
+            const isShamash = displayIdx === 4; // Middle position
+
+            const col = document.createElement('div');
+            col.className = 'game-candle-col' + (isShamash ? ' shamash' : '');
+
+            const candle = document.createElement('div');
+            candle.className = 'game-candle' + (isShamash ? ' shamash' : '');
+            candle.id = `result-candle-${mIdx}-${dataIdx}`;
+
+            const mat = menorah.candles[dataIdx];
+            if (mat === null) {
+                candle.classList.add('unlit');
+                candle.style.background = 'rgba(255,255,255,0.1)';
+            } else {
+                candle.style.background = CANDLE_MATERIALS[mat].color;
+                const baseHeight = isShamash ? 65 : 55;
+                candle.style.height = baseHeight + 'px';
+                candle.dataset.baseHeight = baseHeight;
+
+                // Add flame
+                const flame = document.createElement('div');
+                flame.className = 'game-flame';
+                flame.id = `result-flame-${mIdx}-${dataIdx}`;
+                candle.appendChild(flame);
+
+                const order = menorah.burnOrder[dataIdx];
+                candleElements.push({
+                    candle: candle,
+                    flame: flame,
+                    order: order,
+                    menorahIdx: mIdx,
+                    pos: dataIdx
+                });
+            }
+
+            const posLabel = document.createElement('div');
+            posLabel.className = 'pos-label';
+            posLabel.textContent = label;
+
+            col.appendChild(candle);
+            col.appendChild(posLabel);
+            candleRow.appendChild(col);
+        });
+
+        menorahDiv.appendChild(candleRow);
+        container.appendChild(menorahDiv);
+    });
+
+    // Start burn animation
+    startBurnAnimation(candleElements);
+}
+
+function startBurnAnimation(candleElements) {
+    if (burnAnimationInterval) clearInterval(burnAnimationInterval);
+
+    const maxOrder = Math.max(...candleElements.map(c => c.order));
+    let step = 0;
+    const totalSteps = 100;
+    const burnedCandles = new Set();
+
+    // Status text
+    const statusDiv = document.createElement('div');
+    statusDiv.id = 'burnStatus';
+    statusDiv.style.cssText = 'text-align:center;color:var(--flame-yellow);margin:15px 0;font-size:1.1rem;';
+    statusDiv.textContent = '🔥 Burning...';
+    document.getElementById('resultsContainer').appendChild(statusDiv);
+
+    burnAnimationInterval = setInterval(() => {
+        step++;
+        const progress = step / totalSteps;
+
+        candleElements.forEach(c => {
+            const burnPoint = c.order / (maxOrder + 0.5);
+            const burnProgress = Math.min(1, progress / burnPoint);
+            const baseHeight = parseFloat(c.candle.dataset.baseHeight);
+
+            // Shrink candle
+            const newHeight = baseHeight - (baseHeight - 10) * burnProgress;
+            c.candle.style.height = newHeight + 'px';
+
+            // Extinguish flame when burned out
+            if (burnProgress >= 0.98 && !burnedCandles.has(c)) {
+                burnedCandles.add(c);
+                c.flame.classList.add('out');
+                c.candle.classList.add('burned');
+
+                // Add the order badge
+                const badge = document.createElement('div');
+                badge.className = 'actual-badge';
+                badge.textContent = c.order;
+                badge.style.animation = 'fadeIn 0.3s ease-out';
+                c.candle.appendChild(badge);
+            }
+        });
+
+        // Update status
+        statusDiv.textContent = `🔥 Burning... ${burnedCandles.size}/${candleElements.length} out`;
+
+        if (step >= totalSteps) {
+            clearInterval(burnAnimationInterval);
+            burnAnimationInterval = null;
+            statusDiv.textContent = '✨ All candles burned!';
+
+            // Now show insights and scores
+            setTimeout(() => {
+                renderInsights();
+                renderRoundScores();
+            }, 500);
+        }
+    }, 40);
 }
 
 function renderResultsMenorahs() {
@@ -458,20 +600,23 @@ function renderResultsMenorahs() {
         const candleRow = document.createElement('div');
         candleRow.className = 'game-candle-row';
 
-        POSITIONS.forEach((label, pos) => {
+        DISPLAY_LABELS.forEach((label, displayIdx) => {
+            const dataIdx = DATA_INDEX[displayIdx];
+            const isShamash = displayIdx === 4; // Middle position
+
             const col = document.createElement('div');
-            col.className = 'game-candle-col' + (pos === 0 ? ' shamash' : '');
+            col.className = 'game-candle-col' + (isShamash ? ' shamash' : '');
 
             const candle = document.createElement('div');
-            candle.className = 'game-candle' + (pos === 0 ? ' shamash' : '');
+            candle.className = 'game-candle' + (isShamash ? ' shamash' : '');
 
-            const mat = menorah.candles[pos];
+            const mat = menorah.candles[dataIdx];
             if (mat === null) {
                 candle.classList.add('unlit');
                 candle.style.background = 'rgba(255,255,255,0.1)';
             } else {
                 candle.style.background = CANDLE_MATERIALS[mat].color;
-                const actual = menorah.burnOrder[pos];
+                const actual = menorah.burnOrder[dataIdx];
                 if (actual !== null) {
                     const badge = document.createElement('div');
                     badge.className = 'actual-badge';
