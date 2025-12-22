@@ -1,0 +1,462 @@
+---
+layout: null
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manning Family Menorah Predictions 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #FFD700; --flame-orange: #FF6B35; --flame-yellow: #FFE066; --dark-blue: #1a1a2e; --purple: #6B5B95; --teal: #45B7AA; --pink: #FF6B9D; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Fredoka', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; color: white; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; padding: 30px 20px; }
+        h1 { font-size: clamp(1.8rem, 5vw, 3rem); background: linear-gradient(135deg, var(--gold), var(--flame-orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { font-family: 'Caveat', cursive; font-size: 1.5rem; color: var(--flame-yellow); }
+        .nav-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+        .nav-tab { padding: 10px 20px; border: none; border-radius: 25px; font-family: 'Fredoka', sans-serif; font-size: 0.95rem; cursor: pointer; background: rgba(255,255,255,0.1); color: white; transition: all 0.3s; }
+        .nav-tab:hover { background: rgba(255,255,255,0.2); }
+        .nav-tab.active { background: linear-gradient(135deg, var(--gold), var(--flame-orange)); color: var(--dark-blue); }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card { background: rgba(255,255,255,0.08); border-radius: 20px; padding: 25px; margin: 15px 0; }
+        .card h2 { color: var(--flame-yellow); margin-bottom: 15px; font-size: 1.3rem; }
+        
+        /* Animation styles */
+        .menorah-toggles { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+        .menorah-toggle { padding: 8px 14px; border: 2px solid rgba(255,255,255,0.3); border-radius: 20px; background: rgba(255,255,255,0.1); color: white; font-family: 'Fredoka', sans-serif; font-size: 0.85rem; cursor: pointer; }
+        .menorah-toggle.active { background: var(--gold); color: var(--dark-blue); border-color: var(--gold); }
+        .all-menorahs-scene { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; padding: 15px; }
+        .mini-menorah { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; width: 200px; }
+        .mini-menorah.hidden { display: none; }
+        .mini-menorah-name { font-size: 0.9rem; font-weight: 600; color: var(--flame-yellow); margin-bottom: 10px; }
+        .mini-menorah-base { display: flex; align-items: flex-end; gap: 2px; height: 80px; padding-bottom: 10px; }
+        .candle-col { display: flex; flex-direction: column; align-items: center; }
+        .candle-col.shamash-col { margin-bottom: 12px; }
+        .mini-candle { width: 10px; background: linear-gradient(180deg, #87CEEB, #5BA3C6); border-radius: 2px 2px 0 0; position: relative; }
+        .mini-candle.shamash { background: linear-gradient(180deg, var(--gold), #DAA520); }
+        .mini-flame { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 7px; height: 14px; background: radial-gradient(ellipse at bottom, var(--flame-yellow) 0%, var(--flame-orange) 50%, transparent 100%); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: flicker 0.3s ease-in-out infinite alternate; }
+        .mini-flame.out { opacity: 0; }
+        @keyframes flicker { 0% { transform: translateX(-50%) rotate(-2deg); } 100% { transform: translateX(-50%) scale(1.1,0.9) rotate(2deg); } }
+        .mini-stand { width: 170px; height: 6px; background: linear-gradient(180deg, #C0C0C0, #808080); border-radius: 3px; margin-top: 3px; }
+        .candle-num { font-size: 0.5rem; opacity: 0.5; margin-top: 2px; }
+        .anim-btn { padding: 10px 20px; border: none; border-radius: 20px; font-family: 'Fredoka', sans-serif; cursor: pointer; background: linear-gradient(135deg, var(--teal), var(--purple)); color: white; margin: 5px; }
+        .anim-btn:hover { transform: scale(1.05); }
+        #burnStatus { text-align: center; margin-top: 15px; color: var(--flame-yellow); }
+        
+        /* Data table */
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 0.85rem; }
+        .data-table th, .data-table td { padding: 8px 6px; text-align: center; border-radius: 5px; }
+        .data-table th { background: linear-gradient(135deg, var(--purple), var(--teal)); }
+        .data-table td { background: rgba(255,255,255,0.05); }
+        .data-table .menorah-name { text-align: left; font-weight: 600; }
+        .data-table .observed { background: rgba(255,215,0,0.2); color: var(--gold); }
+        .data-table .match { background: rgba(69,183,170,0.3); color: #7DFFDB; }
+        
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+        .stat-card { background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; text-align: center; }
+        .stat-card.winner { border: 2px solid var(--gold); }
+        .stat-card .value { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+        .stat-card .label { font-size: 0.8rem; opacity: 0.7; }
+        .stats-table { width: 100%; border-collapse: separate; border-spacing: 4px; margin: 15px 0; }
+        .stats-table th, .stats-table td { padding: 10px; border-radius: 6px; background: rgba(255,255,255,0.05); }
+        .stats-table th { background: linear-gradient(135deg, var(--purple), var(--teal)); }
+        .corr-high { color: #7DFFDB; font-weight: 600; }
+        .corr-med { color: var(--flame-yellow); }
+        .corr-low { color: var(--pink); }
+        
+        /* Bar chart */
+        .bar-chart { display: flex; align-items: flex-end; justify-content: center; height: 180px; gap: 20px; padding: 15px; }
+        .bar-group { display: flex; flex-direction: column; align-items: center; }
+        .bar { width: 45px; border-radius: 6px 6px 0 0; position: relative; }
+        .bar-val { position: absolute; top: -22px; width: 100%; text-align: center; font-weight: 600; }
+        .bar-lbl { margin-top: 8px; font-size: 0.85rem; }
+        
+        /* Fun facts */
+        .facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .fact { background: rgba(107,91,149,0.2); border-radius: 12px; padding: 15px; border-left: 4px solid var(--gold); }
+        .fact-title { color: var(--flame-yellow); font-weight: 600; margin-bottom: 5px; }
+        
+        footer { text-align: center; padding: 30px; opacity: 0.6; font-family: 'Caveat', cursive; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🕎 Manning Family Menorah Predictions 2025</h1>
+        <div class="subtitle">Hanukkah Candle Burn Order Challenge</div>
+    </header>
+    
+    <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('animation',this)">🔥 Animation</button>
+        <button class="nav-tab" onclick="showSection('data',this)">📊 Data</button>
+        <button class="nav-tab" onclick="showSection('scores',this)">🏆 Scores</button>
+        <button class="nav-tab" onclick="showSection('stats',this)">📈 Statistics</button>
+        <button class="nav-tab" onclick="showSection('fun',this)">🎉 Fun Facts</button>
+    </nav>
+    
+    <section id="animation" class="section active">
+        <div class="card">
+            <h2>🕎 Watch the Candles Burn!</h2>
+            <p style="opacity:0.8;margin-bottom:10px;">Toggle menorahs. Candles burn based on observed order!</p>
+            <div class="menorah-toggles" id="toggles"></div>
+            <div class="all-menorahs-scene" id="scene"></div>
+            <div style="text-align:center;">
+                <button class="anim-btn" onclick="startBurn()">🔥 Start!</button>
+                <button class="anim-btn" onclick="resetMenorahs()">✨ Reset</button>
+                <button class="anim-btn" onclick="quickBurn()">⚡ Quick</button>
+            </div>
+            <p id="burnStatus">Press Start to watch! 🔥</p>
+        </div>
+    </section>
+    
+    <section id="data" class="section">
+        <div class="card">
+            <h2>📋 Predictions & Observations</h2>
+            <p style="opacity:0.8;margin-bottom:10px;">Numbers = burn order (lower = burned out earlier). Green = exact match!</p>
+            <div style="overflow-x:auto;"><table class="data-table" id="dataTable"></table></div>
+        </div>
+    </section>
+    
+    <section id="scores" class="section">
+        <div class="card">
+            <h2>🏆 Leaderboard</h2>
+            <div id="leaderboard"></div>
+        </div>
+        <div class="card">
+            <h2>📊 Exact Matches by Person</h2>
+            <div class="bar-chart" id="matchChart"></div>
+        </div>
+        <div class="card">
+            <h2>📋 Scores by Menorah</h2>
+            <div id="menorahScores"></div>
+        </div>
+    </section>
+    
+    <section id="stats" class="section">
+        <div class="card">
+            <h2>📊 Spearman Rank Correlations</h2>
+            <p style="opacity:0.8;margin-bottom:10px;">How well did predicted rankings match observed? (1.0 = perfect)</p>
+            <div id="corrTable"></div>
+        </div>
+        <div class="card">
+            <h2>📈 Summary Stats</h2>
+            <div class="stats-grid" id="summaryStats"></div>
+        </div>
+        <div class="card">
+            <h2>🎯 Position Accuracy</h2>
+            <p style="opacity:0.8;margin-bottom:10px;">Exact matches at each candle position</p>
+            <div class="bar-chart" id="posChart"></div>
+        </div>
+        <div class="card">
+            <h2>🔍 More Insights</h2>
+            <div id="moreStats"></div>
+        </div>
+    </section>
+    
+    <section id="fun" class="section">
+        <div class="card">
+            <h2>🎉 Fun Facts</h2>
+            <div class="facts-grid" id="funFacts"></div>
+        </div>
+    </section>
+    
+    <footer>Happy Hanukkah from the Manning Family! 🕎✨</footer>
+</div>
+
+<script>
+// Data generated from _data/predictions.yml by Jekyll
+const DATA = {
+{% for menorah in site.data.predictions.menorahs %}    {{ menorah.name }}: {
+        Aiden: {{ menorah.predictions.Aiden | jsonify }},
+        Dada: {{ menorah.predictions.Dada | jsonify }},
+        Mama: {{ menorah.predictions.Mama | jsonify }},
+        Observed: {{ menorah.predictions.Observed | jsonify }}
+    }{% unless forloop.last %},{% endunless %}
+{% endfor %}};
+const MENORAHS = [{% for menorah in site.data.predictions.menorahs %}'{{ menorah.name }}'{% unless forloop.last %},{% endunless %}{% endfor %}];
+const EMOJI = { {% for menorah in site.data.predictions.menorahs %}{{ menorah.name }}:'{{ menorah.emoji }}'{% unless forloop.last %},{% endunless %}{% endfor %} };
+const PEOPLE = [{% for person in site.data.predictions.people %}'{{ person.name }}'{% unless forloop.last %},{% endunless %}{% endfor %}];
+const COLORS = { {% for person in site.data.predictions.people %}{{ person.name }}:'{{ person.color }}'{% unless forloop.last %},{% endunless %}{% endfor %} };
+let visible = new Set(MENORAHS);
+let animInterval = null;
+
+// Stats functions
+function getRanks(arr) {
+    const sorted = arr.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+    const ranks = Array(arr.length);
+    for(let i=0; i<sorted.length; i++) {
+        let j=i; while(j<sorted.length-1 && sorted[j].v===sorted[j+1].v) j++;
+        const avg = (i+j)/2+1;
+        for(let k=i;k<=j;k++) ranks[sorted[k].i]=avg;
+        i=j;
+    }
+    return ranks;
+}
+function spearman(x,y) {
+    const n=x.length, xr=getRanks(x), yr=getRanks(y);
+    let d2=0; for(let i=0;i<n;i++) d2+=(xr[i]-yr[i])**2;
+    return 1-(6*d2)/(n*(n*n-1));
+}
+function exactMatches(a,b) { return a.reduce((c,v,i)=>c+(v===b[i]?1:0),0); }
+function totalScore(p) { return MENORAHS.reduce((t,m)=>t+exactMatches(DATA[m][p],DATA[m].Observed),0); }
+function posAccuracy(pos) {
+    let c=0,t=0;
+    MENORAHS.forEach(m=>PEOPLE.forEach(p=>{t++;if(DATA[m][p][pos]===DATA[m].Observed[pos])c++;}));
+    return {c,t};
+}
+
+// Render functions
+function renderToggles() {
+    document.getElementById('toggles').innerHTML = MENORAHS.map(m=>
+        `<button class="menorah-toggle ${visible.has(m)?'active':''}" onclick="toggle('${m}')">${EMOJI[m]} ${m}</button>`
+    ).join('') + `<button class="menorah-toggle" onclick="showAll()">All</button>`;
+}
+function toggle(m) { if(visible.has(m)&&visible.size>1) visible.delete(m); else visible.add(m); renderToggles(); updateVis(); }
+function showAll() { visible=new Set(MENORAHS); renderToggles(); updateVis(); }
+function updateVis() { MENORAHS.forEach(m=>{ const el=document.getElementById('m-'+m); if(el) el.classList.toggle('hidden',!visible.has(m)); }); }
+
+function renderMenorahs() {
+    const positions = ['8','7','6','5','S','4','3','2','1'];
+    const dataIdx = [8,7,6,5,0,4,3,2,1];
+    const heights = [40,40,40,40,50,40,40,40,40];
+    document.getElementById('scene').innerHTML = MENORAHS.map(m=>{
+        const candles = positions.map((p,i)=>{
+            const di=dataIdx[i], isSham=i===4;
+            return `<div class="candle-col ${isSham?'shamash-col':''}">
+                <div class="mini-candle ${isSham?'shamash':''}" id="c-${m}-${di}" data-h="${heights[i]}" style="height:${heights[i]}px">
+                    <div class="mini-flame" id="f-${m}-${di}"></div>
+                </div>
+                <div class="candle-num">${p}</div>
+            </div>`;
+        }).join('');
+        return `<div class="mini-menorah ${visible.has(m)?'':'hidden'}" id="m-${m}">
+            <div class="mini-menorah-name">${EMOJI[m]} ${m}</div>
+            <div class="mini-menorah-base">${candles}</div>
+            <div class="mini-stand"></div>
+        </div>`;
+    }).join('');
+}
+
+function startBurn() {
+    if(animInterval) clearInterval(animInterval);
+    resetMenorahs();
+    let gMin=Infinity, gMax=-Infinity;
+    MENORAHS.forEach(m=>{ const o=DATA[m].Observed; gMin=Math.min(gMin,...o); gMax=Math.max(gMax,...o); });
+    let step=0, total=200;
+    document.getElementById('burnStatus').textContent='🔥 Burning...';
+    animInterval = setInterval(()=>{
+        step++;
+        const prog = step/total;
+        MENORAHS.forEach(m=>{
+            const obs=DATA[m].Observed;
+            for(let i=0;i<9;i++){
+                const c=document.getElementById('c-'+m+'-'+i), fl=document.getElementById('f-'+m+'-'+i);
+                if(!c||!fl) continue;
+                const h0=parseFloat(c.dataset.h), burnPt=(obs[i]-gMin)/(gMax-gMin+0.5);
+                const burnProg=Math.min(1,prog/(burnPt+0.02));
+                c.style.height = (h0 - (h0-8)*burnProg)+'px';
+                if(burnProg>=0.98) fl.classList.add('out');
+            }
+        });
+        if(step>=total){ clearInterval(animInterval); document.getElementById('burnStatus').textContent='✨ All done!'; }
+    },50);
+}
+function resetMenorahs() { if(animInterval) clearInterval(animInterval); renderMenorahs(); document.getElementById('burnStatus').textContent='Press Start! 🔥'; }
+function quickBurn() {
+    if(animInterval) clearInterval(animInterval);
+    resetMenorahs();
+    let gMin=Infinity, gMax=-Infinity;
+    MENORAHS.forEach(m=>{ const o=DATA[m].Observed; gMin=Math.min(gMin,...o); gMax=Math.max(gMax,...o); });
+    let step=0, total=60;
+    animInterval = setInterval(()=>{
+        step++;
+        const prog=step/total;
+        MENORAHS.forEach(m=>{
+            const obs=DATA[m].Observed;
+            for(let i=0;i<9;i++){
+                const c=document.getElementById('c-'+m+'-'+i), fl=document.getElementById('f-'+m+'-'+i);
+                if(!c||!fl) continue;
+                const h0=parseFloat(c.dataset.h), burnPt=(obs[i]-gMin)/(gMax-gMin+0.5);
+                const burnProg=Math.min(1,prog/(burnPt+0.02));
+                c.style.height = (h0 - (h0-8)*burnProg)+'px';
+                if(burnProg>=0.98) fl.classList.add('out');
+            }
+        });
+        if(step>=total){ clearInterval(animInterval); document.getElementById('burnStatus').textContent='⚡ Done!'; }
+    },20);
+}
+
+function renderDataTable() {
+    const pos = ['S','1','2','3','4','5','6','7','8'];
+    let html = '<thead><tr><th>Menorah</th><th>Who</th>'+pos.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>';
+    MENORAHS.forEach(m=>{
+        ['Aiden','Dada','Mama','Observed'].forEach((p,pi)=>{
+            html += '<tr>';
+            if(pi===0) html += `<td class="menorah-name" rowspan="4">${EMOJI[m]} ${m}</td>`;
+            const isObs = p==='Observed';
+            html += `<td style="color:${isObs?'#FFD700':(COLORS[p]||'#fff')}">${p}</td>`;
+            const obs = DATA[m].Observed;
+            for(let i=0;i<9;i++){
+                const v = DATA[m][p][i];
+                let cls = isObs ? 'observed' : (v===obs[i] ? 'match' : '');
+                html += `<td class="${cls}">${v}</td>`;
+            }
+            html += '</tr>';
+        });
+    });
+    html += '</tbody>';
+    document.getElementById('dataTable').innerHTML = html;
+}
+
+function renderLeaderboard() {
+    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
+    const medals = ['🥇','🥈','🥉'];
+    document.getElementById('leaderboard').innerHTML = scores.map((x,i)=>
+        `<div style="display:flex;align-items:center;padding:12px;margin:8px 0;border-radius:10px;background:rgba(255,255,255,${i===0?0.15:0.05});border:${i===0?'2px solid var(--gold)':'none'}">
+            <span style="font-size:1.5rem;width:40px">${medals[i]}</span>
+            <span style="flex:1;font-size:1.2rem;font-weight:600;color:${COLORS[x.p]}">${x.p}</span>
+            <span style="font-size:1.2rem;color:var(--gold)">${x.s} matches</span>
+        </div>`
+    ).join('');
+}
+
+function renderMatchChart() {
+    const scores = PEOPLE.map(p=>({p,s:totalScore(p)}));
+    const max = Math.max(...scores.map(x=>x.s),1);
+    document.getElementById('matchChart').innerHTML = scores.map(x=>
+        `<div class="bar-group">
+            <div class="bar" style="height:${(x.s/max)*140}px;background:linear-gradient(180deg,${COLORS[x.p]},${COLORS[x.p]}88)">
+                <span class="bar-val">${x.s}</span>
+            </div>
+            <span class="bar-lbl" style="color:${COLORS[x.p]}">${x.p}</span>
+        </div>`
+    ).join('');
+}
+
+function renderMenorahScores() {
+    document.getElementById('menorahScores').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">' +
+        MENORAHS.map(m=>{
+            const scores = PEOPLE.map(p=>({p,s:exactMatches(DATA[m][p],DATA[m].Observed)}));
+            const best = scores.reduce((a,b)=>b.s>a.s?b:a);
+            return `<div style="background:rgba(255,255,255,0.05);border-radius:10px;padding:15px">
+                <div style="color:var(--gold);margin-bottom:8px;font-weight:600">${EMOJI[m]} ${m}</div>
+                ${scores.map(x=>`<div style="display:flex;justify-content:space-between;padding:4px 0;color:${COLORS[x.p]}">${x.p} <span>${x.s}${x.p===best.p?' 👑':''}</span></div>`).join('')}
+            </div>`;
+        }).join('') + '</div>';
+}
+
+function renderCorrTable() {
+    let html = '<table class="stats-table"><thead><tr><th>Menorah</th><th>Aiden</th><th>Dada</th><th>Mama</th></tr></thead><tbody>';
+    const avg = {Aiden:0,Dada:0,Mama:0};
+    MENORAHS.forEach(m=>{
+        html += `<tr><td style="text-align:left;font-weight:600">${EMOJI[m]} ${m}</td>`;
+        PEOPLE.forEach(p=>{
+            const r = spearman(DATA[m][p], DATA[m].Observed);
+            avg[p] += r;
+            const cls = r>=0.5?'corr-high':r>=0.2?'corr-med':'corr-low';
+            html += `<td class="${cls}">${r.toFixed(3)}</td>`;
+        });
+        html += '</tr>';
+    });
+    html += '<tr><td style="font-weight:600">📊 Average</td>';
+    PEOPLE.forEach(p=>{
+        const a = avg[p]/MENORAHS.length;
+        const cls = a>=0.5?'corr-high':a>=0.2?'corr-med':'corr-low';
+        html += `<td class="${cls}"><strong>${a.toFixed(3)}</strong></td>`;
+    });
+    html += '</tr></tbody></table><p style="opacity:0.7;font-size:0.85rem;margin-top:8px">🟢 High (≥0.5) | 🟡 Medium (0.2-0.5) | 🔴 Low (<0.2)</p>';
+    document.getElementById('corrTable').innerHTML = html;
+}
+
+function renderSummaryStats() {
+    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
+    const avgCorr = {};
+    PEOPLE.forEach(p=>{ avgCorr[p] = MENORAHS.reduce((s,m)=>s+spearman(DATA[m][p],DATA[m].Observed),0)/MENORAHS.length; });
+    const bestCorr = Object.entries(avgCorr).sort((a,b)=>b[1]-a[1])[0];
+    
+    let bestSingle = {p:'',m:'',r:-1};
+    MENORAHS.forEach(m=>PEOPLE.forEach(p=>{ const r=spearman(DATA[m][p],DATA[m].Observed); if(r>bestSingle.r) bestSingle={p,m,r}; }));
+    
+    document.getElementById('summaryStats').innerHTML = `
+        <div class="stat-card winner"><div style="position:absolute;top:-5px;right:10px;font-size:1.5rem">👑</div><div class="label">Most Exact Matches</div><div class="value">${scores[0].p}</div><div class="label">${scores[0].s} of 45</div></div>
+        <div class="stat-card"><div class="label">Best Avg Correlation</div><div class="value">${bestCorr[0]}</div><div class="label">ρ = ${bestCorr[1].toFixed(3)}</div></div>
+        <div class="stat-card"><div class="label">Best Single Menorah</div><div class="value">${EMOJI[bestSingle.m]} ${bestSingle.m}</div><div class="label">${bestSingle.p}: ρ = ${bestSingle.r.toFixed(3)}</div></div>
+    `;
+}
+
+function renderPosChart() {
+    const positions = ['S','1','2','3','4','5','6','7','8'];
+    const accs = positions.map((_,i)=>posAccuracy(i));
+    const max = Math.max(...accs.map(a=>a.c),1);
+    document.getElementById('posChart').innerHTML = positions.map((p,i)=>
+        `<div class="bar-group">
+            <div class="bar" style="height:${(accs[i].c/max)*120}px;background:linear-gradient(180deg,var(--teal),var(--purple))">
+                <span class="bar-val">${accs[i].c}</span>
+            </div>
+            <span class="bar-lbl">${p}</span>
+        </div>`
+    ).join('');
+}
+
+function renderMoreStats() {
+    let adAgree=0, amAgree=0, dmAgree=0, total=MENORAHS.length*9;
+    MENORAHS.forEach(m=>{for(let i=0;i<9;i++){
+        if(DATA[m].Aiden[i]===DATA[m].Dada[i]) adAgree++;
+        if(DATA[m].Aiden[i]===DATA[m].Mama[i]) amAgree++;
+        if(DATA[m].Dada[i]===DATA[m].Mama[i]) dmAgree++;
+    }});
+    const difficulty = MENORAHS.map(m=>({m,avg:PEOPLE.reduce((s,p)=>s+spearman(DATA[m][p],DATA[m].Observed),0)/3})).sort((a,b)=>b.avg-a.avg);
+    
+    document.getElementById('moreStats').innerHTML = `<div class="facts-grid">
+        <div class="fact"><div class="fact-title">👨‍👦 Aiden & Dada Agreement</div>${adAgree}/${total} identical (${Math.round(adAgree/total*100)}%)</div>
+        <div class="fact"><div class="fact-title">👦👩 Aiden & Mama Agreement</div>${amAgree}/${total} identical (${Math.round(amAgree/total*100)}%)</div>
+        <div class="fact"><div class="fact-title">👨👩 Dada & Mama Agreement</div>${dmAgree}/${total} identical (${Math.round(dmAgree/total*100)}%)</div>
+        <div class="fact"><div class="fact-title">😊 Easiest Menorah</div>${EMOJI[difficulty[0].m]} ${difficulty[0].m} (avg ρ=${difficulty[0].avg.toFixed(3)})</div>
+        <div class="fact"><div class="fact-title">😅 Hardest Menorah</div>${EMOJI[difficulty[4].m]} ${difficulty[4].m} (avg ρ=${difficulty[4].avg.toFixed(3)})</div>
+    </div>`;
+}
+
+function renderFunFacts() {
+    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
+    let bestSingle = {p:'',m:'',s:0};
+    MENORAHS.forEach(m=>PEOPLE.forEach(p=>{ const s=exactMatches(DATA[m][p],DATA[m].Observed); if(s>bestSingle.s) bestSingle={p,m,s}; }));
+    let adSame=0; MENORAHS.forEach(m=>{for(let i=0;i<9;i++) if(DATA[m].Aiden[i]===DATA[m].Dada[i]) adSame++;});
+    
+    document.getElementById('funFacts').innerHTML = [
+        {e:'👑',t:'Champion!',c:`${scores[0].p} won with ${scores[0].s} exact matches (${Math.round(scores[0].s/45*100)}% accuracy)!`},
+        {e:'🎯',t:'Best Single Menorah',c:`${bestSingle.p} got ${bestSingle.s} exact on ${EMOJI[bestSingle.m]} ${bestSingle.m}!`},
+        {e:'👨‍👦',t:'Like Father Like Son',c:`Aiden & Dada made identical predictions ${adSame}/45 times!`},
+        {e:'🔥',t:'Candle Math',c:`5 menorahs × 9 candles = 45 predictions per person, 135 total!`},
+        {e:'🎲',t:'vs Random',c:`Random guessing expects ~5 exact matches. Exact matching is hard!`},
+        {e:'📊',t:'Spearman ρ',c:`Measures rank correlation: does "burn earlier" match "predicted earlier"?`}
+    ].map(f=>`<div class="fact"><div style="font-size:1.5rem">${f.e}</div><div class="fact-title">${f.t}</div>${f.c}</div>`).join('');
+}
+
+function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if(id==='animation') resetMenorahs();
+}
+
+// Init
+renderToggles();
+renderMenorahs();
+renderDataTable();
+renderLeaderboard();
+renderMatchChart();
+renderMenorahScores();
+renderCorrTable();
+renderSummaryStats();
+renderPosChart();
+renderMoreStats();
+renderFunFacts();
+</script>
+</body>
+</html>

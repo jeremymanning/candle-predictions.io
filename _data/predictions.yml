@@ -1,0 +1,52 @@
+# Hanukkah 2025 Predictions
+# Values represent burn order (lower = burned out earlier)
+# Positions: S=Shamash, 1-8=regular candles
+
+menorahs:
+  - name: Bird
+    emoji: "🐦"
+    predictions:
+      Aiden: [4, 33, 24, 25, 1, 7, 23, 4, 22]
+      Dada: [34, 34, 24, 25, 2, 7, 23, 6, 22]
+      Mama: [6, 19, 2, 16, 1, 17, 20, 11, 21]
+      Observed: [3, 19, 25, 1, 11, 2, 5, 10, 9]
+
+  - name: Glass
+    emoji: "🔮"
+    predictions:
+      Aiden: [5, 36, 3, 21, 20, 35, 4, 45, 14]
+      Dada: [5, 36, 3, 21, 20, 35, 4, 45, 14]
+      Mama: [18, 42, 36, 22, 32, 24, 12, 45, 9]
+      Observed: [7, 41, 44, 16, 6, 33, 40, 45, 15]
+
+  - name: Homemade
+    emoji: "🏠"
+    predictions:
+      Aiden: [11, 28, 10, 37, 29, 38, 12, 27, 13]
+      Dada: [11, 28, 10, 37, 29, 38, 12, 27, 13]
+      Mama: [23, 14, 4, 43, 15, 34, 5, 44, 19]
+      Observed: [28, 36, 43, 42, 35, 27, 13, 26, 30]
+
+  - name: Tree
+    emoji: "🌲"
+    predictions:
+      Aiden: [16, 17, 19, 30, 31, 32, 9, 29, 18]
+      Dada: [16, 17, 18, 30, 31, 32, 9, 29, 18]
+      Mama: [8, 35, 39, 7, 31, 38, 13, 29, 26]
+      Observed: [38, 23, 39, 22, 39, 24, 12, 14, 9]
+
+  - name: Duck
+    emoji: "🦆"
+    predictions:
+      Aiden: [15, 31, 2, 44, 40, 41, 8, 42, 43]
+      Dada: [15, 39, 1, 44, 40, 41, 8, 42, 43]
+      Mama: [30, 29, 3, 33, 28, 40, 25, 41, 10]
+      Observed: [21, 34, 17, 29, 18, 31, 20, 32, 8]
+
+people:
+  - name: Aiden
+    color: "#FF6B9D"
+  - name: Dada
+    color: "#45B7AA"
+  - name: Mama
+    color: "#FFE066"
