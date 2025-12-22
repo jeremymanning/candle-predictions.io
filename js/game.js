@@ -44,10 +44,11 @@ let gameState = {
     totalRounds: 5,
     currentPlayerIndex: 0,
     menorahs: [],
-    predictions: {},  // { playerName: { menorahIndex: [order array] } }
+    predictions: {},  // { playerName: { menorahIndex: [order array] } } - values are GLOBAL rankings
     scores: {},       // { playerName: totalScore }
     activeMaterials: [],
     activeMenorahMaterials: [],
+    totalLitCandles: 0, // Total lit candles across all menorahs
     history: []       // { round, menorahs: [{material, candles, burnOrder}] }
 };
 
@@ -149,20 +150,24 @@ function startRound() {
     const menorahKeys = Object.keys(MENORAH_MATERIALS);
     gameState.activeMenorahMaterials = shuffleArray([...menorahKeys]).slice(0, diff.menorahs);
 
-    // Generate menorahs
+    // Generate menorahs with burn times
     gameState.menorahs = [];
     for (let i = 0; i < diff.menorahs; i++) {
         const menorahMat = gameState.activeMenorahMaterials[i];
         const pattern = diff.patterns[Math.floor(Math.random() * diff.patterns.length)];
         const candles = generateCandlePattern(pattern, gameState.night, gameState.activeMaterials);
-        const burnOrder = calculateBurnOrder(candles, menorahMat);
+        const burnTimes = calculateBurnTimes(candles, menorahMat);
 
         gameState.menorahs.push({
             material: menorahMat,
             candles: candles,
-            burnOrder: burnOrder
+            burnTimes: burnTimes,
+            burnOrder: Array(9).fill(null) // Will be filled by calculateGlobalBurnOrder
         });
     }
+
+    // Calculate GLOBAL burn order across all menorahs
+    gameState.totalLitCandles = calculateGlobalBurnOrder(gameState.menorahs);
 
     // Reset predictions for new round
     gameState.predictions = {};
@@ -235,32 +240,43 @@ function generateCandlePattern(pattern, night, materials) {
     return candles;
 }
 
-function calculateBurnOrder(candles, menorahMaterial) {
+function calculateBurnTimes(candles, menorahMaterial) {
+    // Returns burn times (not ranks) for each candle position
     const menorahMod = MENORAH_MATERIALS[menorahMaterial].modifier;
-    const burnTimes = [];
+    const burnTimes = Array(9).fill(null);
 
     candles.forEach((mat, i) => {
-        if (mat === null) {
-            burnTimes.push({ pos: i, time: Infinity }); // Unlit
-        } else {
+        if (mat !== null) {
             const baseBurn = CANDLE_MATERIALS[mat].baseBurn;
             const noise = 0.85 + Math.random() * 0.3; // ±15% variation
-            const time = baseBurn * menorahMod * noise;
-            burnTimes.push({ pos: i, time: time });
+            burnTimes[i] = baseBurn * menorahMod * noise;
         }
     });
 
-    // Sort by burn time to get order (fastest burns first)
-    const sorted = burnTimes
-        .filter(b => b.time !== Infinity)
-        .sort((a, b) => a.time - b.time);
+    return burnTimes;
+}
 
-    const order = Array(9).fill(null);
-    sorted.forEach((item, idx) => {
-        order[item.pos] = idx + 1;
+function calculateGlobalBurnOrder(menorahs) {
+    // Calculate global burn order across ALL menorahs
+    const allCandles = [];
+
+    menorahs.forEach((menorah, mIdx) => {
+        menorah.burnTimes.forEach((time, pos) => {
+            if (time !== null) {
+                allCandles.push({ mIdx, pos, time });
+            }
+        });
     });
 
-    return order;
+    // Sort by burn time (fastest first)
+    allCandles.sort((a, b) => a.time - b.time);
+
+    // Assign global ranks
+    allCandles.forEach((candle, idx) => {
+        menorahs[candle.mIdx].burnOrder[candle.pos] = idx + 1;
+    });
+
+    return allCandles.length; // Return total lit candles
 }
 
 function updateRoundHeader() {
@@ -374,23 +390,30 @@ function renderMenorahs(showResults = false) {
 
 function handleCandleClick(menorahIdx, position) {
     const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-    const arr = gameState.predictions[currentPlayer][menorahIdx];
+    const predictions = gameState.predictions[currentPlayer];
 
     // Check if candle is lit
     if (gameState.menorahs[menorahIdx].candles[position] === null) return;
 
-    if (arr[position] !== null) {
-        // Remove and shift down
-        const removedVal = arr[position];
-        arr[position] = null;
-        for (let i = 0; i < 9; i++) {
-            if (arr[i] !== null && arr[i] > removedVal) arr[i]--;
-        }
+    if (predictions[menorahIdx][position] !== null) {
+        // Remove and shift down ALL predictions across ALL menorahs
+        const removedVal = predictions[menorahIdx][position];
+        predictions[menorahIdx][position] = null;
+        // Shift down all higher values across all menorahs
+        gameState.menorahs.forEach((_, mIdx) => {
+            for (let i = 0; i < 9; i++) {
+                if (predictions[mIdx][i] !== null && predictions[mIdx][i] > removedVal) {
+                    predictions[mIdx][i]--;
+                }
+            }
+        });
     } else {
-        // Assign next number
-        const used = arr.filter(v => v !== null);
-        const next = used.length + 1;
-        arr[position] = next;
+        // Assign next GLOBAL number across all menorahs
+        let totalUsed = 0;
+        gameState.menorahs.forEach((_, mIdx) => {
+            totalUsed += predictions[mIdx].filter(v => v !== null).length;
+        });
+        predictions[menorahIdx][position] = totalUsed + 1;
     }
 
     renderMenorahs();
@@ -657,32 +680,29 @@ function renderRoundScores() {
     const roundScores = [];
 
     gameState.players.forEach(player => {
+        // Collect GLOBAL predictions and actual burn orders
+        const predArr = [], actArr = [];
+        gameState.menorahs.forEach((menorah, mIdx) => {
+            for (let i = 0; i < 9; i++) {
+                if (menorah.burnOrder[i] !== null) {
+                    predArr.push(gameState.predictions[player][mIdx][i]);
+                    actArr.push(menorah.burnOrder[i]);
+                }
+            }
+        });
+
         let playerRoundScore = 0;
         let totalExact = 0;
 
-        gameState.menorahs.forEach((menorah, mIdx) => {
-            const pred = gameState.predictions[player][mIdx].filter(v => v !== null);
-            const actual = menorah.burnOrder.filter(v => v !== null);
+        if (predArr.length > 0) {
+            // Spearman correlation across ALL candles globally
+            const rho = spearman(predArr, actArr);
+            playerRoundScore += Math.round((rho + 1) * 50); // 0-100 scale
 
-            if (pred.length > 0 && pred.length === actual.length) {
-                // Spearman correlation
-                const predArr = [], actArr = [];
-                for (let i = 0; i < 9; i++) {
-                    if (menorah.burnOrder[i] !== null) {
-                        predArr.push(gameState.predictions[player][mIdx][i]);
-                        actArr.push(menorah.burnOrder[i]);
-                    }
-                }
-
-                const rho = spearman(predArr, actArr);
-                playerRoundScore += Math.round((rho + 1) * 50); // 0-100 scale
-
-                // Exact matches bonus
-                const exact = exactMatches(predArr, actArr);
-                totalExact += exact;
-                playerRoundScore += exact * 10;
-            }
-        });
+            // Exact matches bonus
+            totalExact = exactMatches(predArr, actArr);
+            playerRoundScore += totalExact * 10;
+        }
 
         gameState.scores[player] += playerRoundScore;
         roundScores.push({ player, roundScore: playerRoundScore, totalScore: gameState.scores[player], exact: totalExact });
@@ -736,11 +756,17 @@ function renderHistory() {
         roundLabel.textContent = `Round ${roundData.round}`;
         roundDiv.appendChild(roundLabel);
 
+        // Find max burn order for height scaling
+        let maxOrder = 0;
+        roundData.menorahs.forEach(m => {
+            m.burnOrder.forEach(o => { if (o !== null && o > maxOrder) maxOrder = o; });
+        });
+
         roundData.menorahs.forEach(m => {
             const menorahRow = document.createElement('div');
             menorahRow.className = 'history-menorah';
 
-            // Menorah base with material color
+            // Menorah base with material emoji
             const matInfo = MENORAH_MATERIALS[m.material];
             const baseDiv = document.createElement('div');
             baseDiv.className = 'history-base';
@@ -748,29 +774,24 @@ function renderHistory() {
             baseDiv.title = matInfo.name;
             menorahRow.appendChild(baseDiv);
 
-            // Mini candles in burn order
+            // Mini candles with height = burn order (taller = burned later/slower)
             const candlesDiv = document.createElement('div');
             candlesDiv.className = 'history-candles';
 
-            // Get candles sorted by burn order
-            const litCandles = [];
-            m.candles.forEach((candleMat, pos) => {
-                if (candleMat !== null && m.burnOrder[pos] !== null) {
-                    litCandles.push({
-                        material: candleMat,
-                        order: m.burnOrder[pos],
-                        pos: pos
-                    });
+            // Display in Hebrew order (same as main display)
+            DATA_INDEX.forEach(dataIdx => {
+                const candleMat = m.candles[dataIdx];
+                if (candleMat !== null && m.burnOrder[dataIdx] !== null) {
+                    const order = m.burnOrder[dataIdx];
+                    // Height: 8px min, 24px max, scaled by order/maxOrder
+                    const height = 8 + Math.round((order / maxOrder) * 16);
+                    const miniCandle = document.createElement('div');
+                    miniCandle.className = 'history-candle';
+                    miniCandle.style.background = CANDLE_MATERIALS[candleMat].color;
+                    miniCandle.style.height = height + 'px';
+                    miniCandle.title = `#${order}: ${CANDLE_MATERIALS[candleMat].name}`;
+                    candlesDiv.appendChild(miniCandle);
                 }
-            });
-            litCandles.sort((a, b) => a.order - b.order);
-
-            litCandles.forEach(c => {
-                const miniCandle = document.createElement('div');
-                miniCandle.className = 'history-candle';
-                miniCandle.style.background = CANDLE_MATERIALS[c.material].color;
-                miniCandle.title = `${CANDLE_MATERIALS[c.material].name} (pos ${POSITIONS[c.pos]})`;
-                candlesDiv.appendChild(miniCandle);
             });
 
             menorahRow.appendChild(candlesDiv);
@@ -833,6 +854,7 @@ function resetGame() {
     gameState.menorahs = [];
     gameState.predictions = {};
     gameState.history = [];
+    gameState.totalLitCandles = 0;
     Object.keys(gameState.scores).forEach(p => gameState.scores[p] = 0);
 
     showScreen('setupScreen');

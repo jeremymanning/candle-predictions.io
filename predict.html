@@ -386,15 +386,22 @@ function handleCandleClick(menorahName, position) {
     const arr = predictions[menorahName][selectedPerson];
 
     if (arr[position] !== null) {
+        // Removing a prediction - shift down all higher values ACROSS ALL MENORAHS
         const removedVal = arr[position];
         arr[position] = null;
-        for (let i = 0; i < 9; i++) {
-            if (arr[i] !== null && arr[i] > removedVal) arr[i]--;
-        }
+        menorahs.forEach(m => {
+            const mArr = predictions[m.name][selectedPerson];
+            for (let i = 0; i < 9; i++) {
+                if (mArr[i] !== null && mArr[i] > removedVal) mArr[i]--;
+            }
+        });
     } else {
-        const used = arr.filter(v => v !== null);
-        const next = used.length + 1;
-        arr[position] = next;
+        // Assign next GLOBAL number across all menorahs
+        let totalUsed = 0;
+        menorahs.forEach(m => {
+            totalUsed += predictions[m.name][selectedPerson].filter(v => v !== null).length;
+        });
+        arr[position] = totalUsed + 1;
     }
 
     saveToStorage();
