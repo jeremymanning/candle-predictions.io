@@ -9,7 +9,7 @@ layout: null
     <title>Make Predictions - Candle Predictions</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕎</text></svg>">
-    <link rel="stylesheet" href="css/shared.css">
+    <link rel="stylesheet" href="css/shared.css?v={{ site.time | date: '%s' }}">
     <style>
         .setup-panel {
             display: grid;
@@ -257,7 +257,7 @@ layout: null
     <footer>Create your own prediction tracking! 🕎✨</footer>
 </div>
 
-<script src="js/stats.js"></script>
+<script src="js/stats.js?v={{ site.time | date: '%s' }}"></script>
 <script>
 // HTML escape function to prevent XSS
 function escapeHtml(text) {
@@ -668,14 +668,7 @@ function renderResults() {
 
     if (hasObserved && people.length > 0) {
         const menorahNames = menorahs.map(m => m.name);
-        const scores = people.map(p => ({
-            p,
-            s: menorahNames.reduce((t, mName) => {
-                const pred = predictions[mName][p] || [];
-                const obs = predictions[mName].Observed || [];
-                return t + pred.reduce((c, v, i) => c + (v !== null && v === obs[i] ? 1 : 0), 0);
-            }, 0)
-        })).sort((a, b) => b.s - a.s);
+        const scores = standings(people, predictions, menorahs.map(m => m.name));
 
         const h3 = document.createElement('h3');
         h3.style.cssText = 'color:var(--flame-yellow);margin-bottom:15px;';
@@ -684,17 +677,17 @@ function renderResults() {
 
         const grid = document.createElement('div');
         grid.className = 'stats-grid';
-        scores.forEach((x, i) => {
+        scores.forEach(x => {
             const card = document.createElement('div');
-            card.className = 'stat-card' + (i === 0 ? ' winner' : '');
+            card.className = 'stat-card' + (x.place === 0 ? ' winner' : '');
 
             const value = document.createElement('div');
             value.className = 'value';
-            value.textContent = x.s;
+            value.textContent = x.rho === null ? '–' : 'ρ = ' + x.rho.toFixed(3);
 
             const label = document.createElement('div');
             label.className = 'label';
-            label.textContent = x.p;
+            label.textContent = x.p + ' · ' + x.s + (x.s === 1 ? ' match' : ' matches');
 
             card.appendChild(value);
             card.appendChild(label);

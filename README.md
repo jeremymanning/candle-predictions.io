@@ -29,6 +29,10 @@ The CSV contains predictions for each menorah and person:
 - **Values** = burn order (lower number = burned out earlier)
 - **person** = `Aiden`, `Dada`, `Mama`, or `Observed` (actual results)
 
+## Scoring
+
+People are ranked by their average Spearman correlation with the observed burn order across menorahs. Exact matches break ties.
+
 ## Adding a Year
 
 1. Enter predictions and actual results on the Make Predictions page, then export JSON and CSV.

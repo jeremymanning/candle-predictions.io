@@ -29,6 +29,7 @@ Each person (and `Observed`) has 9 values per menorah, in the order `[S, 1, 2, 3
 |----------|---------|
 | `spearman(x, y)` | Calculates Spearman rank correlation between two arrays |
 | `exactMatches(a, b)` | Counts positions where predictions match observations |
+| `standings(people, data, menorahs)` | Ranks people by average correlation, with exact matches as the tiebreaker (in `js/stats.js`) |
 | `loadYear(year)` | Switches the page to a year's data and re-renders everything |
 | `startBurn()` / `quickBurn()` | Animated candle burning visualization |
 | `render*()` functions | Generate HTML for each tab (Data, Scores, Stats, Fun Facts) |

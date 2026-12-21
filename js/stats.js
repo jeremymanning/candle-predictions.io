@@ -57,6 +57,34 @@ function totalScore(person, data, menorahs) {
 }
 
 /**
+ * Rank people by average correlation with the observed burn order, using exact
+ * matches as the tiebreaker. Correlations are compared as displayed (3 decimals).
+ * Menorahs with missing values are left out of a person's average.
+ * @param {string[]} people - People names
+ * @param {Object} data - Data object with menorah predictions
+ * @param {string[]} menorahs - Menorah names to score
+ * @returns {{p: string, rho: number|null, s: number, place: number}[]} Best first;
+ *   s = exact matches, place = 0-based rank (shared only if both measures tie)
+ */
+function standings(people, data, menorahs) {
+    const complete = a => Array.isArray(a) && a.length === 9 && a.every(v => v !== null);
+    const rows = people.map(p => {
+        const rhos = [];
+        let s = 0;
+        menorahs.forEach(m => {
+            const pred = data[m][p] || [], obs = data[m].Observed || [];
+            s += pred.filter((v, i) => v !== null && v === obs[i]).length;
+            if (complete(pred) && complete(obs)) rhos.push(spearman(pred, obs));
+        });
+        const rho = rhos.length ? rhos.reduce((a, b) => a + b, 0) / rhos.length : null;
+        return { p, rho: rho === null ? null : Number(rho.toFixed(3)), s };
+    });
+    const key = x => x.rho === null ? -2 : x.rho;
+    rows.sort((a, b) => key(b) - key(a) || b.s - a.s);
+    return rows.map(x => ({ ...x, place: rows.findIndex(y => y.rho === x.rho && y.s === x.s) }));
+}
+
+/**
  * Calculate position accuracy across all menorahs and people
  * @param {number} pos - Candle position index (0-8)
  * @param {Object} data - Data object
@@ -137,6 +165,7 @@ if (typeof module !== 'undefined' && module.exports) {
         spearman,
         exactMatches,
         totalScore,
+        standings,
         posAccuracy,
         exportToCSV,
         exportToJSON,
