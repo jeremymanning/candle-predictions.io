@@ -4,17 +4,18 @@ Manning Family Hanukkah Candle Burn Prediction Game
 
 ## What Is This?
 
-Each year during Hanukkah, family members predict the order in which candles will burn out across our 5 menorahs. This site visualizes predictions vs. actual results with animations, statistics, and leaderboards.
+Each year during Hanukkah, family members predict the order in which candles will burn out across our menorahs. This site visualizes predictions vs. actual results with animations, statistics, and leaderboards.
 
 ## Project Structure
 
 ```
-├── index.html          # Main page (Jekyll template)
+├── index.html          # Results page (Jekyll template)
+├── predict.html        # Prediction entry tool
+├── game.html           # Candle prediction game
 ├── _config.yml         # Jekyll configuration
 ├── _data/
-│   └── predictions.yml # Prediction data (generated from CSV)
-├── data/
-│   └── predictions_2025.csv  # Source data
+│   └── predictions/    # One JSON file per year (2025.json, 2026.json, ...)
+├── data/               # CSV copy of each year's data
 └── .github/
     └── workflows/
         └── jekyll.yml  # GitHub Actions build workflow
@@ -28,15 +29,11 @@ The CSV contains predictions for each menorah and person:
 - **Values** = burn order (lower number = burned out earlier)
 - **person** = `Aiden`, `Dada`, `Mama`, or `Observed` (actual results)
 
-## Menorahs
+## Adding a Year
 
-| Name | Emoji |
-|------|-------|
-| Bird | 🐦 |
-| Glass | 🔮 |
-| Homemade | 🏠 |
-| Tree | 🌲 |
-| Duck | 🦆 |
+1. Enter predictions and actual results on the Make Predictions page, then export JSON and CSV.
+2. Save them as `_data/predictions/YEAR.json` and `data/predictions_YEAR.csv`.
+3. Push to `main`. The new year becomes the default; older years stay available from the year buttons (or `?year=2025`).
 
 ## Development
 
@@ -46,8 +43,8 @@ bundle install
 bundle exec jekyll serve
 ```
 
-**Or just open index.html directly** (without CSV auto-loading).
+`index.html` needs the Jekyll build to fill in its data, so opening it directly from disk will not work.
 
 ## Deployment
 
-Automatically deployed to GitHub Pages via GitHub Actions when pushing to `main`.
+Automatically deployed to https://jeremymanning.github.io/candle-predictions.io/ via GitHub Actions when pushing to `main`.

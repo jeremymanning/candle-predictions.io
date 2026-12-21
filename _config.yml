@@ -12,3 +12,4 @@ exclude:
   - Gemfile.lock
   - .git
   - .github
+  - notes

@@ -6,8 +6,9 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manning Family Menorah Predictions 2025</title>
+    <title>Manning Family Menorah Predictions</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕎</text></svg>">
     <link rel="stylesheet" href="css/shared.css">
     <style>
         :root { --gold: #FFD700; --flame-orange: #FF6B35; --flame-yellow: #FFE066; --dark-blue: #1a1a2e; --purple: #6B5B95; --teal: #45B7AA; --pink: #FF6B9D; }
@@ -59,7 +60,7 @@ layout: null
         
         /* Stats */
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
-        .stat-card { background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; text-align: center; }
+        .stat-card { background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; text-align: center; position: relative; }
         .stat-card.winner { border: 2px solid var(--gold); }
         .stat-card .value { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
         .stat-card .label { font-size: 0.8rem; opacity: 0.7; }
@@ -77,6 +78,8 @@ layout: null
         .bar-val { position: absolute; top: -22px; width: 100%; text-align: center; font-weight: 600; }
         .bar-lbl { margin-top: 8px; font-size: 0.85rem; }
         
+        @media (max-width: 600px) { #posChart { gap: 6px; padding: 15px 0; } #posChart .bar { width: 24px; } }
+
         /* Fun facts */
         .facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
         .fact { background: rgba(107,91,149,0.2); border-radius: 12px; padding: 15px; border-left: 4px solid var(--gold); }
@@ -88,16 +91,17 @@ layout: null
 <body>
 <div class="container">
     <nav class="site-nav" style="text-align:center;padding:10px;margin-bottom:-20px;">
-        <a href="index.html" class="nav-tab active" style="text-decoration:none;">🏠 2025 Results</a>
+        <a href="index.html" class="nav-tab active" style="text-decoration:none;">🏠 Results</a>
         <a href="predict.html" class="nav-tab" style="text-decoration:none;">📝 Make Predictions</a>
         <a href="game.html" class="nav-tab" style="text-decoration:none;">🎮 Play Game</a>
     </nav>
     <header>
-        <h1>Manning Family Menorah Predictions 2025</h1>
+        <h1 id="pageTitle">Manning Family Menorah Predictions</h1>
         <div class="subtitle">Hanukkah Candle Burn Order Challenge</div>
+        <div class="menorah-toggles" id="yearPicker" role="group" aria-label="Year"></div>
     </header>
     
-    <nav class="nav-tabs">
+    <nav class="nav-tabs" id="sectionTabs">
         <button class="nav-tab active" onclick="showSection('animation',this)">🔥 Animation</button>
         <button class="nav-tab" onclick="showSection('data',this)">📊 Data</button>
         <button class="nav-tab" onclick="showSection('scores',this)">🏆 Scores</button>
@@ -176,46 +180,38 @@ layout: null
 
 <script src="js/stats.js"></script>
 <script>
-// Data generated from _data/predictions.yml by Jekyll
-const DATA = {
-{% for menorah in site.data.predictions.menorahs %}    {{ menorah.name }}: {
-        Aiden: {{ menorah.predictions.Aiden | jsonify }},
-        Dada: {{ menorah.predictions.Dada | jsonify }},
-        Mama: {{ menorah.predictions.Mama | jsonify }},
-        Observed: {{ menorah.predictions.Observed | jsonify }}
-    }{% unless forloop.last %},{% endunless %}
-{% endfor %}};
-const MENORAHS = [{% for menorah in site.data.predictions.menorahs %}'{{ menorah.name }}'{% unless forloop.last %},{% endunless %}{% endfor %}];
-const EMOJI = { {% for menorah in site.data.predictions.menorahs %}{{ menorah.name }}:'{{ menorah.emoji }}'{% unless forloop.last %},{% endunless %}{% endfor %} };
-const PEOPLE = [{% for person in site.data.predictions.people %}'{{ person.name }}'{% unless forloop.last %},{% endunless %}{% endfor %}];
-const COLORS = { {% for person in site.data.predictions.people %}{{ person.name }}:'{{ person.color }}'{% unless forloop.last %},{% endunless %}{% endfor %} };
-let visible = new Set(MENORAHS);
+// One file per year in _data/predictions/ (the JSON exported by predict.html), embedded by Jekyll
+const ALL_YEARS = {{ site.data.predictions | jsonify }};
+const YEARS = Object.keys(ALL_YEARS).sort().reverse();
+const COLORS = { Aiden:'#FF6B9D', Dada:'#45B7AA', Mama:'#FFE066' };
+let DATA, MENORAHS, EMOJI, PEOPLE, TOTAL, visible;
 let animInterval = null;
 
-// Stats functions
-function getRanks(arr) {
-    const sorted = arr.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
-    const ranks = Array(arr.length);
-    for(let i=0; i<sorted.length; i++) {
-        let j=i; while(j<sorted.length-1 && sorted[j].v===sorted[j+1].v) j++;
-        const avg = (i+j)/2+1;
-        for(let k=i;k<=j;k++) ranks[sorted[k].i]=avg;
-        i=j;
-    }
-    return ranks;
+function loadYear(year) {
+    const d = ALL_YEARS[year];
+    DATA = d.predictions;
+    MENORAHS = d.menorahs.map(m=>m.name);
+    EMOJI = Object.fromEntries(d.menorahs.map(m=>[m.name,m.emoji]));
+    PEOPLE = d.people;
+    TOTAL = MENORAHS.length*9;
+    visible = new Set(MENORAHS);
+    document.title = `Manning Family Menorah Predictions ${year}`;
+    document.getElementById('pageTitle').textContent = document.title;
+    document.getElementById('yearPicker').innerHTML = YEARS.map(y=>
+        `<button class="menorah-toggle ${y===year?'active':''}" aria-pressed="${y===year}" onclick="selectYear('${y}')">${y}</button>`
+    ).join('');
+    renderAll();
 }
-function spearman(x,y) {
-    const n=x.length, xr=getRanks(x), yr=getRanks(y);
-    let d2=0; for(let i=0;i<n;i++) d2+=(xr[i]-yr[i])**2;
-    return 1-(6*d2)/(n*(n*n-1));
+function selectYear(year) {
+    history.replaceState(null, '', '?year='+year);
+    loadYear(year);
 }
-function exactMatches(a,b) { return a.reduce((c,v,i)=>c+(v===b[i]?1:0),0); }
-function totalScore(p) { return MENORAHS.reduce((t,m)=>t+exactMatches(DATA[m][p],DATA[m].Observed),0); }
-function posAccuracy(pos) {
-    let c=0,t=0;
-    MENORAHS.forEach(m=>PEOPLE.forEach(p=>{t++;if(DATA[m][p][pos]===DATA[m].Observed[pos])c++;}));
-    return {c,t};
-}
+
+// Scoring helpers (rank and match functions are in js/stats.js)
+function scoreboard() { return PEOPLE.map(p=>({p,s:totalScore(p,DATA,MENORAHS)})).sort((a,b)=>b.s-a.s); }
+function topScorers(scores) { const max=Math.max(...scores.map(x=>x.s)); return scores.filter(x=>x.s===max); }
+function names(scores) { return scores.map(x=>x.p).join(' & '); }
+function agreement(a,b) { return MENORAHS.reduce((t,m)=>t+exactMatches(DATA[m][a],DATA[m][b]),0); }
 
 // Render functions
 function renderToggles() {
@@ -302,9 +298,9 @@ function renderDataTable() {
     const pos = ['S','1','2','3','4','5','6','7','8'];
     let html = '<thead><tr><th>Menorah</th><th>Who</th>'+pos.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>';
     MENORAHS.forEach(m=>{
-        ['Aiden','Dada','Mama','Observed'].forEach((p,pi)=>{
+        [...PEOPLE,'Observed'].forEach((p,pi)=>{
             html += '<tr>';
-            if(pi===0) html += `<td class="menorah-name" rowspan="4">${EMOJI[m]} ${m}</td>`;
+            if(pi===0) html += `<td class="menorah-name" rowspan="${PEOPLE.length+1}">${EMOJI[m]} ${m}</td>`;
             const isObs = p==='Observed';
             html += `<td style="color:${isObs?'#FFD700':(COLORS[p]||'#fff')}">${p}</td>`;
             const obs = DATA[m].Observed;
@@ -321,19 +317,20 @@ function renderDataTable() {
 }
 
 function renderLeaderboard() {
-    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
+    const scores = scoreboard();
+    const place = x => scores.findIndex(y=>y.s===x.s); // ties share a medal
     const medals = ['🥇','🥈','🥉'];
-    document.getElementById('leaderboard').innerHTML = scores.map((x,i)=>
-        `<div style="display:flex;align-items:center;padding:12px;margin:8px 0;border-radius:10px;background:rgba(255,255,255,${i===0?0.15:0.05});border:${i===0?'2px solid var(--gold)':'none'}">
-            <span style="font-size:1.5rem;width:40px">${medals[i]}</span>
+    document.getElementById('leaderboard').innerHTML = scores.map(x=>
+        `<div style="display:flex;align-items:center;padding:12px;margin:8px 0;border-radius:10px;background:rgba(255,255,255,${place(x)===0?0.15:0.05});border:${place(x)===0?'2px solid var(--gold)':'none'}">
+            <span style="font-size:1.5rem;width:40px">${medals[place(x)]||''}</span>
             <span style="flex:1;font-size:1.2rem;font-weight:600;color:${COLORS[x.p]}">${x.p}</span>
-            <span style="font-size:1.2rem;color:var(--gold)">${x.s} matches</span>
+            <span style="font-size:1.2rem;color:var(--gold)">${x.s} match${x.s===1?'':'es'}</span>
         </div>`
     ).join('');
 }
 
 function renderMatchChart() {
-    const scores = PEOPLE.map(p=>({p,s:totalScore(p)}));
+    const scores = PEOPLE.map(p=>({p,s:totalScore(p,DATA,MENORAHS)}));
     const max = Math.max(...scores.map(x=>x.s),1);
     document.getElementById('matchChart').innerHTML = scores.map(x=>
         `<div class="bar-group">
@@ -349,17 +346,17 @@ function renderMenorahScores() {
     document.getElementById('menorahScores').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">' +
         MENORAHS.map(m=>{
             const scores = PEOPLE.map(p=>({p,s:exactMatches(DATA[m][p],DATA[m].Observed)}));
-            const best = scores.reduce((a,b)=>b.s>a.s?b:a);
+            const best = Math.max(...scores.map(x=>x.s));
             return `<div style="background:rgba(255,255,255,0.05);border-radius:10px;padding:15px">
                 <div style="color:var(--gold);margin-bottom:8px;font-weight:600">${EMOJI[m]} ${m}</div>
-                ${scores.map(x=>`<div style="display:flex;justify-content:space-between;padding:4px 0;color:${COLORS[x.p]}">${x.p} <span>${x.s}${x.p===best.p?' 👑':''}</span></div>`).join('')}
+                ${scores.map(x=>`<div style="display:flex;justify-content:space-between;padding:4px 0;color:${COLORS[x.p]}">${x.p} <span>${x.s}${best>0&&x.s===best?' 👑':''}</span></div>`).join('')}
             </div>`;
         }).join('') + '</div>';
 }
 
 function renderCorrTable() {
-    let html = '<table class="stats-table"><thead><tr><th>Menorah</th><th>Aiden</th><th>Dada</th><th>Mama</th></tr></thead><tbody>';
-    const avg = {Aiden:0,Dada:0,Mama:0};
+    let html = '<table class="stats-table"><thead><tr><th>Menorah</th>'+PEOPLE.map(p=>`<th>${p}</th>`).join('')+'</tr></thead><tbody>';
+    const avg = Object.fromEntries(PEOPLE.map(p=>[p,0]));
     MENORAHS.forEach(m=>{
         html += `<tr><td style="text-align:left;font-weight:600">${EMOJI[m]} ${m}</td>`;
         PEOPLE.forEach(p=>{
@@ -381,7 +378,7 @@ function renderCorrTable() {
 }
 
 function renderSummaryStats() {
-    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
+    const top = topScorers(scoreboard());
     const avgCorr = {};
     PEOPLE.forEach(p=>{ avgCorr[p] = MENORAHS.reduce((s,m)=>s+spearman(DATA[m][p],DATA[m].Observed),0)/MENORAHS.length; });
     const bestCorr = Object.entries(avgCorr).sort((a,b)=>b[1]-a[1])[0];
@@ -390,7 +387,7 @@ function renderSummaryStats() {
     MENORAHS.forEach(m=>PEOPLE.forEach(p=>{ const r=spearman(DATA[m][p],DATA[m].Observed); if(r>bestSingle.r) bestSingle={p,m,r}; }));
     
     document.getElementById('summaryStats').innerHTML = `
-        <div class="stat-card winner"><div style="position:absolute;top:-5px;right:10px;font-size:1.5rem">👑</div><div class="label">Most Exact Matches</div><div class="value">${scores[0].p}</div><div class="label">${scores[0].s} of 45</div></div>
+        <div class="stat-card winner"><div style="position:absolute;top:-5px;right:10px;font-size:1.5rem">👑</div><div class="label">Most Exact Matches</div><div class="value">${names(top)}</div><div class="label">${top[0].s} of ${TOTAL}${top.length>1?' each':''}</div></div>
         <div class="stat-card"><div class="label">Best Avg Correlation</div><div class="value">${bestCorr[0]}</div><div class="label">ρ = ${bestCorr[1].toFixed(3)}</div></div>
         <div class="stat-card"><div class="label">Best Single Menorah</div><div class="value">${EMOJI[bestSingle.m]} ${bestSingle.m}</div><div class="label">${bestSingle.p}: ρ = ${bestSingle.r.toFixed(3)}</div></div>
     `;
@@ -398,7 +395,7 @@ function renderSummaryStats() {
 
 function renderPosChart() {
     const positions = ['S','1','2','3','4','5','6','7','8'];
-    const accs = positions.map((_,i)=>posAccuracy(i));
+    const accs = positions.map((_,i)=>posAccuracy(i,DATA,MENORAHS,PEOPLE));
     const max = Math.max(...accs.map(a=>a.c),1);
     document.getElementById('posChart').innerHTML = positions.map((p,i)=>
         `<div class="bar-group">
@@ -411,59 +408,57 @@ function renderPosChart() {
 }
 
 function renderMoreStats() {
-    let adAgree=0, amAgree=0, dmAgree=0, total=MENORAHS.length*9;
-    MENORAHS.forEach(m=>{for(let i=0;i<9;i++){
-        if(DATA[m].Aiden[i]===DATA[m].Dada[i]) adAgree++;
-        if(DATA[m].Aiden[i]===DATA[m].Mama[i]) amAgree++;
-        if(DATA[m].Dada[i]===DATA[m].Mama[i]) dmAgree++;
-    }});
-    const difficulty = MENORAHS.map(m=>({m,avg:PEOPLE.reduce((s,p)=>s+spearman(DATA[m][p],DATA[m].Observed),0)/3})).sort((a,b)=>b.avg-a.avg);
+    const pairs = PEOPLE.flatMap((a,i)=>PEOPLE.slice(i+1).map(b=>({a,b,n:agreement(a,b)})));
+    const difficulty = MENORAHS.map(m=>({m,avg:PEOPLE.reduce((s,p)=>s+spearman(DATA[m][p],DATA[m].Observed),0)/PEOPLE.length})).sort((a,b)=>b.avg-a.avg);
+    const hardest = difficulty[difficulty.length-1];
     
     document.getElementById('moreStats').innerHTML = `<div class="facts-grid">
-        <div class="fact"><div class="fact-title">👨‍👦 Aiden & Dada Agreement</div>${adAgree}/${total} identical (${Math.round(adAgree/total*100)}%)</div>
-        <div class="fact"><div class="fact-title">👦👩 Aiden & Mama Agreement</div>${amAgree}/${total} identical (${Math.round(amAgree/total*100)}%)</div>
-        <div class="fact"><div class="fact-title">👨👩 Dada & Mama Agreement</div>${dmAgree}/${total} identical (${Math.round(dmAgree/total*100)}%)</div>
+        ${pairs.map(x=>`<div class="fact"><div class="fact-title">🤝 ${x.a} & ${x.b} Agreement</div>${x.n}/${TOTAL} identical (${Math.round(x.n/TOTAL*100)}%)</div>`).join('')}
         <div class="fact"><div class="fact-title">😊 Easiest Menorah</div>${EMOJI[difficulty[0].m]} ${difficulty[0].m} (avg ρ=${difficulty[0].avg.toFixed(3)})</div>
-        <div class="fact"><div class="fact-title">😅 Hardest Menorah</div>${EMOJI[difficulty[4].m]} ${difficulty[4].m} (avg ρ=${difficulty[4].avg.toFixed(3)})</div>
+        <div class="fact"><div class="fact-title">😅 Hardest Menorah</div>${EMOJI[hardest.m]} ${hardest.m} (avg ρ=${hardest.avg.toFixed(3)})</div>
     </div>`;
 }
 
 function renderFunFacts() {
-    const scores = PEOPLE.map(p=>({p,s:totalScore(p)})).sort((a,b)=>b.s-a.s);
-    let bestSingle = {p:'',m:'',s:0};
-    MENORAHS.forEach(m=>PEOPLE.forEach(p=>{ const s=exactMatches(DATA[m][p],DATA[m].Observed); if(s>bestSingle.s) bestSingle={p,m,s}; }));
-    let adSame=0; MENORAHS.forEach(m=>{for(let i=0;i<9;i++) if(DATA[m].Aiden[i]===DATA[m].Dada[i]) adSame++;});
+    const top = topScorers(scoreboard());
+    const singles = MENORAHS.flatMap(m=>PEOPLE.map(p=>({p,m,s:exactMatches(DATA[m][p],DATA[m].Observed)})));
+    const bestSingles = topScorers(singles);
     
     document.getElementById('funFacts').innerHTML = [
-        {e:'👑',t:'Champion!',c:`${scores[0].p} won with ${scores[0].s} exact matches (${Math.round(scores[0].s/45*100)}% accuracy)!`},
-        {e:'🎯',t:'Best Single Menorah',c:`${bestSingle.p} got ${bestSingle.s} exact on ${EMOJI[bestSingle.m]} ${bestSingle.m}!`},
-        {e:'👨‍👦',t:'Like Father Like Son',c:`Aiden & Dada made identical predictions ${adSame}/45 times!`},
-        {e:'🔥',t:'Candle Math',c:`5 menorahs × 9 candles = 45 predictions per person, 135 total!`},
-        {e:'🎲',t:'vs Random',c:`Random guessing expects ~5 exact matches. Exact matching is hard!`},
+        {e:'👑',t:top.length>1?'Co-Champions!':'Champion!',c:`${names(top)} ${top.length>1?'tied':'won'} with ${top[0].s} exact matches${top.length>1?' each':''} (${Math.round(top[0].s/TOTAL*100)}% accuracy)!`},
+        {e:'🎯',t:'Best Single Menorah',c:`${bestSingles.map(x=>`${x.p} on ${EMOJI[x.m]} ${x.m}`).join(', ')}: ${bestSingles[0].s} exact!`},
+        {e:'👨‍👦',t:'Like Father Like Son',c:`Aiden & Dada made identical predictions ${agreement('Aiden','Dada')}/${TOTAL} times!`},
+        {e:'🔥',t:'Candle Math',c:`${MENORAHS.length} menorahs × 9 candles = ${TOTAL} predictions per person, ${TOTAL*PEOPLE.length} total!`},
+        {e:'🎲',t:'vs Random',c:`Putting the candles in a random order gets just 1 exact match on average, no matter how many candles there are!`},
         {e:'📊',t:'Spearman ρ',c:`Measures rank correlation: does "burn earlier" match "predicted earlier"?`}
     ].map(f=>`<div class="fact"><div style="font-size:1.5rem">${f.e}</div><div class="fact-title">${f.t}</div>${f.c}</div>`).join('');
 }
 
 function showSection(id, btn) {
     document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('#sectionTabs .nav-tab').forEach(t=>t.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     btn.classList.add('active');
     if(id==='animation') resetMenorahs();
 }
 
-// Init
-renderToggles();
-renderMenorahs();
-renderDataTable();
-renderLeaderboard();
-renderMatchChart();
-renderMenorahScores();
-renderCorrTable();
-renderSummaryStats();
-renderPosChart();
-renderMoreStats();
-renderFunFacts();
+function renderAll() {
+    renderToggles();
+    resetMenorahs();
+    renderDataTable();
+    renderLeaderboard();
+    renderMatchChart();
+    renderMenorahScores();
+    renderCorrTable();
+    renderSummaryStats();
+    renderPosChart();
+    renderMoreStats();
+    renderFunFacts();
+}
+
+// Init: ?year=2025 links to a specific year; the newest year is the default
+const requestedYear = new URLSearchParams(location.search).get('year');
+loadYear(YEARS.includes(requestedYear) ? requestedYear : YEARS[0]);
 </script>
 </body>
 </html>

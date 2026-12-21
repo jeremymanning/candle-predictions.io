@@ -38,6 +38,7 @@ h1 {
 }
 
 /* Navigation */
+.site-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .nav-tabs {
     display: flex;
     justify-content: center;
